@@ -1,16 +1,19 @@
 // Telegram: log in (phone + code asked in Obsidian), browse chats, archive a channel into the vault,
 // write a taqrir of a discussion, build the pack of an archive folder, turn a channel's documents (PDF, Word,
 // PowerPoint…) into Markdown notes, and answer the requests the user left as replies to talks in their requests
-// chat (a taqrir, or passages found in the talk).
+// chat (a taqrir, or passages found in the talk), and turn a chat used as a notes inbox into notes, after a review
+// of which messages belong together.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FuzzySuggestModal, Notice, type Setting, type TextComponent, TFolder } from "obsidian";
 import { asText } from "../bridge/schema";
 import type { ModuleContext, VersobsModule } from "../core/module";
 import { safeFileName, VaultPaths } from "../core/paths";
-import { applyDirection, t } from "../i18n";
+import { applyDirection, formatNumber, t } from "../i18n";
+import { NotesReviewModal, type ReviewChoice } from "../ui/notes-review-modal";
 import { addMenuItem, notifyOutputs } from "./_shared";
 import { type ArchiveInfo, parseArchiveManifest } from "./telegram-archive";
+import { ignoreAll, type NotesDraft, type NotesPlan } from "./telegram-notes-plan";
 
 interface Chat {
 	id: number;
@@ -154,6 +157,78 @@ async function answerRequests(ctx: ModuleContext): Promise<void> {
 	await core.finish(result, { open: false });
 }
 
+interface NotesData {
+	draft?: NotesDraft | null;
+}
+
+interface NotesWriteData {
+	written?: number;
+	appended?: number;
+	ignored?: number;
+}
+
+function notesFolder(ctx: ModuleContext): string {
+	const base = ctx.get<string>("folder")?.trim() || "Telegram";
+	return ctx.get<string>("notesFolder")?.trim() || VaultPaths.join(base, t("tpl.notes"));
+}
+
+function reviewDraft(ctx: ModuleContext, draft: NotesDraft): Promise<ReviewChoice> {
+	return new Promise((resolve) => new NotesReviewModal(ctx.app, draft, (path) => ctx.core.paths.abs(path), resolve).open());
+}
+
+/** Messages of the notes chat → proposed notes → review → notes. With `withOptions`, the options form comes first. */
+async function messagesToNotes(ctx: ModuleContext, withOptions = false): Promise<void> {
+	const core = ctx.core;
+	if ((await core.bridge.ready()) && !core.bridge.has("telegram.notes")) {
+		new Notice(t("telegram.notesOutdated"), 10000);
+		return;
+	}
+	const result = await core.runTool({
+		tool: "telegram.notes",
+		title: t("telegram.notesTitle"),
+		intro: t("telegram.notesIntro"),
+		values: { chat: ctx.get<string>("notesChat")?.trim() || "me", output: notesFolder(ctx), reread: false },
+		skipForm: !withOptions,
+		remember: withOptions,
+	});
+	if (result?.outcome.status !== "success") return;
+	const draft = (result.outcome.data as unknown as NotesData | undefined)?.draft;
+	if (!draft) {
+		new Notice(t("telegram.notesNone"), 6000);
+		return;
+	}
+	const choice: ReviewChoice =
+		ctx.get<boolean>("notesReview") === false ? { action: "write", plan: draft.plan } : await reviewDraft(ctx, draft);
+	if (choice.action === "later") {
+		new Notice(t("telegram.notesLater"), 6000);
+		return;
+	}
+	const plan: NotesPlan = choice.action === "discard" ? ignoreAll(draft.plan) : choice.plan;
+	const written = await core.runTool({
+		tool: "telegram.notes_write",
+		title: t("telegram.notesWriteTitle"),
+		values: {
+			output: asText(result.values.output) || notesFolder(ctx),
+			draft_id: draft.id,
+			plan: JSON.stringify(plan),
+			reply: ctx.get<boolean>("notesReply") === true,
+		},
+		skipForm: true,
+		remember: false,
+	});
+	if (written?.outcome.status !== "success") return;
+	const data = (written.outcome.data ?? {}) as NotesWriteData;
+	new Notice(
+		t("telegram.notesDone", {
+			written: formatNumber(data.written ?? 0),
+			appended: formatNumber(data.appended ?? 0),
+			ignored: formatNumber(data.ignored ?? 0),
+		}),
+		8000,
+	);
+	await core.finish(written, { stamp: false });
+}
+
 async function pack(ctx: ModuleContext, folder: TFolder): Promise<void> {
 	const core = ctx.core;
 	const result = await core.runTool({
@@ -263,16 +338,16 @@ function renderAccount(ctx: ModuleContext, setting: Setting): void {
 	refresh();
 }
 
-/** The chat whose replies are requests: typed in, or picked from the account's chats. */
-function renderRequestsChat(ctx: ModuleContext, setting: Setting): void {
-	setting.setDesc(t("telegram.requestsChatDesc"));
+/** A chat setting (requests or notes): typed in, or picked from the account's chats. */
+function renderChatSetting(ctx: ModuleContext, setting: Setting, key: string, desc: string, placeholder: string): void {
+	setting.setDesc(desc);
 	let input: TextComponent | undefined;
 	setting.addText((text) => {
 		input = text;
 		text
 			.setPlaceholder("me")
-			.setValue(ctx.get<string>("requestsChat") ?? "me")
-			.onChange((value) => void ctx.set("requestsChat", value.trim() || "me"));
+			.setValue(ctx.get<string>(key) ?? "me")
+			.onChange((value) => void ctx.set(key, value.trim() || "me"));
 	});
 	setting.addButton((b) =>
 		b.setButtonText(t("telegram.pickRequestsChat")).onClick(() =>
@@ -280,9 +355,9 @@ function renderRequestsChat(ctx: ModuleContext, setting: Setting): void {
 				ctx,
 				(ref) => {
 					input?.setValue(ref);
-					void ctx.set("requestsChat", ref);
+					void ctx.set(key, ref);
 				},
-				t("telegram.pickRequestsChatPlaceholder"),
+				placeholder,
 			),
 		),
 	);
@@ -292,8 +367,8 @@ export const telegramModule: VersobsModule = {
 	id: "telegram",
 	name: "module.telegram",
 	description: "module.telegram.desc",
-	tools: ["telegram.archive", "telegram.taqrir", "telegram.pack", "telegram.login", "telegram.requests"],
-	defaults: { folder: "Telegram", requestsChat: "me" },
+	tools: ["telegram.archive", "telegram.taqrir", "telegram.pack", "telegram.login", "telegram.requests", "telegram.notes"],
+	defaults: { folder: "Telegram", requestsChat: "me", notesChat: "me", notesFolder: "", notesReview: true, notesReply: false },
 	settings: (ctx) => [
 		{ name: t("telegram.account"), render: (setting) => renderAccount(ctx, setting) },
 		{
@@ -301,13 +376,30 @@ export const telegramModule: VersobsModule = {
 			desc: t("telegram.folderDesc"),
 			control: { type: "folder", key: ctx.key("folder"), defaultValue: "Telegram" },
 		},
-		{ name: t("telegram.requestsChat"), render: (setting) => renderRequestsChat(ctx, setting) },
+		{
+			name: t("telegram.requestsChat"),
+			render: (setting) =>
+				renderChatSetting(ctx, setting, "requestsChat", t("telegram.requestsChatDesc"), t("telegram.pickRequestsChatPlaceholder")),
+		},
+		{
+			name: t("telegram.notesChat"),
+			render: (setting) => renderChatSetting(ctx, setting, "notesChat", t("telegram.notesChatDesc"), t("telegram.pickNotesChatPlaceholder")),
+		},
+		{
+			name: t("telegram.notesFolder"),
+			desc: t("telegram.notesFolderDesc"),
+			control: { type: "folder", key: ctx.key("notesFolder"), defaultValue: "" },
+		},
+		{ name: t("telegram.notesReview"), desc: t("telegram.notesReviewDesc"), control: { type: "toggle", key: ctx.key("notesReview"), defaultValue: true } },
+		{ name: t("telegram.notesReply"), desc: t("telegram.notesReplyDesc"), control: { type: "toggle", key: ctx.key("notesReply"), defaultValue: false } },
 	],
 	load(ctx) {
 		ctx.addCommand({ id: "archive", name: t("telegram.cmdArchive"), icon: "send", callback: () => void archive(ctx) }, "general");
 		ctx.addCommand({ id: "taqrir", name: t("telegram.cmdTaqrir"), icon: "messages-square", callback: () => void taqrir(ctx) }, "general");
 		ctx.addCommand({ id: "documents", name: t("telegram.cmdDocuments"), icon: "file-text", callback: () => void archiveDocuments(ctx) }, "general");
 		ctx.addCommand({ id: "requests", name: t("telegram.cmdRequests"), icon: "inbox", callback: () => void answerRequests(ctx) }, "general");
+		ctx.addCommand({ id: "notes", name: t("telegram.cmdNotes"), icon: "notebook-pen", callback: () => void messagesToNotes(ctx) }, "general");
+		ctx.addCommand({ id: "notes-options", name: t("telegram.cmdNotesOptions"), icon: "notebook-pen", callback: () => void messagesToNotes(ctx, true) });
 		ctx.addCommand({ id: "chats", name: t("telegram.cmdChats"), icon: "contact", callback: () => void browseChats(ctx) });
 		ctx.addCommand({ id: "login", name: t("telegram.cmdLogin"), icon: "log-in", callback: () => void login(ctx) });
 		ctx.onFileMenu((menu, file) => {

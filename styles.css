@@ -526,3 +526,198 @@
 		animation: none;
 	}
 }
+
+/* Telegram notes review */
+.versobs-notes-review {
+	width: min(52em, 95vw);
+}
+
+.versobs-notes-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	max-height: 62vh;
+	overflow-y: auto;
+	padding-inline-end: var(--size-2-2);
+}
+
+.versobs-note-card {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	padding: var(--size-4-2) var(--size-4-3);
+	background: var(--background-secondary);
+}
+
+.versobs-note-head,
+.versobs-note-meta,
+.versobs-msg-line,
+.versobs-notes-footer,
+.versobs-notes-buttons {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.versobs-note-num {
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+	min-width: 1.5em;
+	text-align: center;
+}
+
+.versobs-note-title {
+	flex: 1;
+	font-weight: var(--font-semibold);
+}
+
+.versobs-note-actions {
+	display: flex;
+	gap: var(--size-2-1);
+}
+
+.versobs-note-meta {
+	margin-block: var(--size-2-3);
+	flex-wrap: wrap;
+}
+
+.versobs-note-tags {
+	flex: 1;
+	min-width: 10em;
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-note-append-btn {
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-note-append {
+	cursor: default;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-accent);
+}
+
+.versobs-note-messages {
+	display: flex;
+	flex-direction: column;
+}
+
+.versobs-msg {
+	padding-block: var(--size-2-2);
+	border-radius: var(--radius-s);
+}
+
+.versobs-msg:hover {
+	background: var(--background-modifier-hover);
+}
+
+.versobs-msg-time {
+	font-variant-numeric: tabular-nums;
+	min-width: 3em;
+}
+
+.versobs-msg-kind {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+
+.versobs-msg-label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+	unicode-bidi: plaintext;
+}
+
+.versobs-msg-reply {
+	display: inline-flex;
+	color: var(--text-faint);
+}
+
+.versobs-msg-role {
+	font-size: var(--font-ui-smaller);
+	padding-inline: var(--size-4-2);
+	min-width: 6em;
+}
+
+.versobs-msg-role-source {
+	color: var(--text-accent);
+}
+
+.versobs-msg-move {
+	max-width: 12em;
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-msg-body {
+	margin-block-start: var(--size-2-2);
+	margin-inline-start: 4.5em;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-2);
+}
+
+.versobs-msg-text {
+	white-space: pre-wrap;
+	unicode-bidi: plaintext;
+	font-size: var(--font-ui-small);
+	max-height: 18em;
+	overflow-y: auto;
+}
+
+.versobs-msg-file {
+	border-inline-start: 2px solid var(--background-modifier-border);
+	padding-inline-start: var(--size-4-2);
+	color: var(--text-muted);
+}
+
+.versobs-msg-error {
+	color: var(--text-error);
+}
+
+.versobs-note-split {
+	display: flex;
+	justify-content: center;
+	height: 0.4em;
+	overflow: visible;
+	opacity: 0;
+	transition: opacity 120ms ease-out;
+}
+
+.versobs-note-split button {
+	position: relative;
+	top: -0.7em;
+	gap: var(--size-2-2);
+	font-size: var(--font-ui-smaller);
+	background: var(--background-primary);
+	z-index: 1;
+}
+
+.versobs-note-messages:hover .versobs-note-split,
+.versobs-note-split:focus-within {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.versobs-note-split {
+		opacity: 1;
+		height: auto;
+	}
+
+	.versobs-note-split button {
+		top: 0;
+	}
+}
+
+.versobs-notes-ignored > summary {
+	cursor: pointer;
+	color: var(--text-muted);
+	padding-block: var(--size-4-2);
+}
+
+.versobs-notes-footer {
+	justify-content: space-between;
+	flex-wrap: wrap;
+	margin-block-start: var(--size-4-3);
+}
