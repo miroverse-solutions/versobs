@@ -1,6 +1,6 @@
 {
   "name": "versobs",
-  "version": "0.1.0",
+  "version": "0.7.1",
   "description": "Versline's AI tools inside Obsidian: transcription, translation, summaries, flashcards, qualitative coding, research writing, slides, Word/PDF export and Telegram archives.",
   "main": "main.js",
   "private": true,

@@ -4,6 +4,7 @@ import { ModuleHost } from "./core/module-host";
 import { migrateSettings, type VersobsSettings } from "./core/settings";
 import { VersobsSettingTab } from "./core/settings-tab";
 import { Versobs } from "./core/versobs";
+import { compareVersions } from "./core/version";
 import { resolveLanguage, setLanguage, t } from "./i18n";
 import { type Job, JobManager } from "./jobs/job-manager";
 import { JobStore } from "./jobs/job-store";
@@ -239,15 +240,4 @@ export default class VersobsPlugin extends Plugin {
 			.addCancelButton(t("update.later"))
 			.open();
 	}
-}
-
-export function compareVersions(a: string, b: string): number {
-	const parse = (v: string) => v.replace(/^v/i, "").split(".").map((p) => parseInt(p, 10) || 0);
-	const x = parse(a);
-	const y = parse(b);
-	for (let i = 0; i < Math.max(x.length, y.length); i++) {
-		const diff = (x[i] ?? 0) - (y[i] ?? 0);
-		if (diff) return diff;
-	}
-	return 0;
 }

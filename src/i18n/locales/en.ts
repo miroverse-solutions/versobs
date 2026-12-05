@@ -370,6 +370,7 @@ const en = {
 	"telegram.documentsIntro": "Each PDF, Word, PowerPoint… file becomes a Markdown note in a sub-folder of \"{folder}\" (under documents/), linked from its post. Turn on \"Read scans with AI\" under advanced options for scanned PDFs (it costs tokens).",
 	"telegram.documentsFolderIntro": "Converts the documents of the posts already archived in \"{folder}\" ({from} → {to}) into Markdown notes under documents/ and links them from their posts. Nothing else in those notes changes. Turn on \"Read scans with AI\" under advanced options for scanned PDFs (it costs tokens).",
 	"telegram.documentsDone": "Documents converted:",
+	"media.oggOutdated": "Ogg audio needs a newer Versline (1.11.2 or newer): update it, then try again.",
 	"telegram.documentsOutdated": "This needs a newer Versline (1.11 or newer): update it, then try again.",
 	"telegram.archiveTitle": "Archive {name}",
 	"telegram.archiveIntro": "Posts are saved as notes in a sub-folder of \"{folder}\". Public channels also work without logging in (public web preview).",

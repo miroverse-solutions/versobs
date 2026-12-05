@@ -4,11 +4,12 @@
 import { Notice, type TFile } from "obsidian";
 import type { ModuleContext, VersobsModule } from "../core/module";
 import { t } from "../i18n";
-import { activeFileCommand, addMenuItem, isMedia, outputName } from "./_shared";
+import { activeFileCommand, addMenuItem, isMedia, outputName, requireOggSupport } from "./_shared";
 import { embedMedia, reportSkipped } from "./transcribe";
 
 async function taqrir(ctx: ModuleContext, file: TFile): Promise<void> {
 	const core = ctx.core;
+	if (!(await requireOggSupport(core, "audio.taqrir", [file.path]))) return;
 	const result = await core.runTool({
 		tool: "audio.taqrir",
 		title: t("talk.taqrirTitle", { name: file.name }),
@@ -22,6 +23,7 @@ async function taqrir(ctx: ModuleContext, file: TFile): Promise<void> {
 
 async function find(ctx: ModuleContext, file: TFile): Promise<void> {
 	const core = ctx.core;
+	if (!(await requireOggSupport(core, "audio.find", [file.path]))) return;
 	const result = await core.runTool({
 		tool: "audio.find",
 		title: t("talk.findTitle", { name: file.name }),

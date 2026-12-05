@@ -5,10 +5,11 @@ import { timestamp } from "../core/paths";
 import type { ModuleContext, VersobsModule } from "../core/module";
 import { t } from "../i18n";
 import { resultWarnings, warningText } from "../jobs/warnings";
-import { activeFileCommand, addFilesMenuItem, addMenuItem, afterFrontmatter, callout, isMedia, outputName } from "./_shared";
+import { activeFileCommand, addFilesMenuItem, addMenuItem, afterFrontmatter, callout, isMedia, outputName, requireOggSupport } from "./_shared";
 
 async function transcribe(ctx: ModuleContext, file: TFile): Promise<void> {
 	const core = ctx.core;
+	if (!(await requireOggSupport(core, "transcribe", [file.path]))) return;
 	const output = core.outputPath(file, outputName("tpl.transcript", { stem: file.basename }) + ".md");
 	const result = await core.runTool({
 		tool: "transcribe",
@@ -54,6 +55,7 @@ export async function embedMedia(ctx: ModuleContext, file: TFile, notes: TFile[]
 /** Several files and/or links: one form, one job per item. Opened with no items it starts with an empty list. */
 async function transcribeMany(ctx: ModuleContext, inputs: string[]): Promise<void> {
 	const core = ctx.core;
+	if (!(await requireOggSupport(core, "transcribe", inputs))) return;
 	const stamp = timestamp();
 	await core.runEach({
 		tool: "transcribe",

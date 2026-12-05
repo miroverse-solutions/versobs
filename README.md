@@ -55,7 +55,7 @@ versline obsidian install --vault ~/Notes    # یا یک والت مشخص
 
 **Versline's AI tools inside Obsidian:** transcription, summaries, translation, Word/PDF export, questions and flashcards, slides, qualitative coding, research writing, Telegram archives (with their PDF/Word/PowerPoint documents as Markdown notes) and folder reports. A generic runner exposes every Versline tool, including ones added after this plugin was released. The interface is in English and Persian.
 
-The work is done by [Versline](https://github.com/miroverse-solutions/versline) (1.11 or newer for converting Telegram documents; most features work with 1.6), which must be installed on the computer. The plugin is desktop-only.
+The work is done by [Versline](https://github.com/miroverse-solutions/versline) (1.11.2 or newer for Ogg/Opus audio, 1.11 or newer for converting Telegram documents; most features work with 1.6), which must be installed on the computer. The plugin is desktop-only.
 
 ## Install
 

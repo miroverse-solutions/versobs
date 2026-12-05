@@ -16,6 +16,7 @@ import {
 	splitOutput,
 	splitPath,
 } from "../src/bridge/schema";
+import { compareVersions, oggNeedsUpdate } from "../src/core/version";
 import { acceptToFilters } from "../src/ui/native-picker";
 import { getPath, migrateSettings, setPath } from "../src/core/settings";
 import { formatNumber, joinList, pick, resolveLanguage, setLanguage, t } from "../src/i18n";
@@ -272,5 +273,19 @@ describe("telegram archive manifest", () => {
 		expect(parseArchiveManifest(manifest({ channel: { title: "T", username: null, id: -1001234 } }))?.channel).toBe("-1001234");
 		expect(parseArchiveManifest(manifest({ channel: {} }))).toBeNull();
 		expect(parseArchiveManifest("not json")).toBeNull();
+	});
+});
+
+describe("Ogg support check", () => {
+	it("compares versions numerically", () => {
+		expect(compareVersions("1.11.2", "1.9.0")).toBeGreaterThan(0);
+		expect(compareVersions("v1.11", "1.11.0")).toBe(0);
+	});
+
+	it("asks for an update only for local Ogg files on an old Versline", () => {
+		expect(oggNeedsUpdate(["a/voice.OGG"], "1.11.1")).toBe(true);
+		expect(oggNeedsUpdate(["a.mp3", "b.opus"], "1.11.1")).toBe(true);
+		expect(oggNeedsUpdate(["a/voice.ogg"], "1.11.2")).toBe(false);
+		expect(oggNeedsUpdate(["a.oga", "b.m4a", "https://x.y/c.ogg"], "1.11.1")).toBe(false);
 	});
 });

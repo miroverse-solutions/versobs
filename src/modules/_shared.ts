@@ -1,5 +1,6 @@
 // Small helpers shared by feature modules.
 import { type Editor, type Menu, Notice, type TAbstractFile, TFile } from "obsidian";
+import { oggNeedsUpdate } from "../core/version";
 import type { RunResult, Versobs } from "../core/versobs";
 import { type MessageKey, t } from "../i18n";
 
@@ -15,6 +16,14 @@ export const isNote = (f: TAbstractFile | null): f is TFile => f instanceof TFil
 export const isMarkdown = (f: TAbstractFile | null): f is TFile => f instanceof TFile && f.extension.toLowerCase() === "md";
 export const isDocument = (f: TAbstractFile | null): f is TFile =>
 	f instanceof TFile && DOCUMENT_EXT.has(f.extension.toLowerCase());
+
+/** False (with a notice) when an input is Ogg audio and the installed Versline can't handle it. */
+export async function requireOggSupport(core: Versobs, tool: string, inputs: string[]): Promise<boolean> {
+	if (!(await core.requireTool(tool))) return false;
+	if (!oggNeedsUpdate(inputs, core.bridge.manifest?.versline ?? "0")) return true;
+	new Notice(t("media.oggOutdated"), 10000);
+	return false;
+}
 
 /** Add an entry to a file/editor menu, grouped with the other Versline entries. */
 export function addMenuItem(menu: Menu, title: string, icon: string, onClick: () => void): void {
