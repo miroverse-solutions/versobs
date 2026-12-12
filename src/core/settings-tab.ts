@@ -353,6 +353,16 @@ export class VersobsSettingTab extends PluginSettingTab {
 					desc: t("settings.workdirDesc"),
 					control: { type: "text", key: "workdir", placeholder: "~/.cache/versline/bridge" },
 				},
+				{
+					name: t("settings.verslibBridgePath"),
+					desc: t("settings.verslibBridgePathDesc"),
+					control: { type: "text", key: "verslibBridgePath", placeholder: "verslib" },
+				},
+				{
+					name: t("settings.verslibMountRoot"),
+					desc: t("settings.verslibMountRootDesc"),
+					control: { type: "text", key: "verslibMountRoot", placeholder: "/mnt/win-c" },
+				},
 				{ name: t("settings.checkUpdates"), control: { type: "toggle", key: "checkUpdates" } },
 				{ name: t("settings.debug"), control: { type: "toggle", key: "debugLogs" } },
 			],

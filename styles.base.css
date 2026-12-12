@@ -1,0 +1,723 @@
+/* Versobs: uses Obsidian's CSS variables so it follows every theme (light/dark). */
+
+.versobs-rtl {
+	direction: rtl;
+	text-align: start;
+}
+
+.versobs-muted {
+	color: var(--text-muted);
+}
+
+.versobs-small {
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-wide-input {
+	width: min(28em, 100%);
+}
+
+/* forms */
+.versobs-form .setting-item-control {
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.versobs-form .versobs-textarea-setting textarea {
+	width: min(28em, 100%);
+	min-height: 6em;
+}
+
+.versobs-advanced {
+	margin-block: var(--size-4-3);
+}
+
+.versobs-advanced > summary {
+	cursor: pointer;
+	color: var(--text-muted);
+	padding-block: var(--size-4-2);
+}
+
+.versobs-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.versobs-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	padding: var(--size-2-1) var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	cursor: pointer;
+}
+
+.versobs-path-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-2);
+	width: 100%;
+}
+
+.versobs-path-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	padding: var(--size-2-1) var(--size-4-2);
+	background: var(--background-secondary);
+	border-radius: var(--radius-s);
+	font-size: var(--font-ui-small);
+	word-break: break-all;
+}
+
+.versobs-path,
+.versobs-path-item,
+.versobs-form input[dir="auto"] {
+	unicode-bidi: plaintext;
+}
+
+.versobs-path-seg {
+	unicode-bidi: isolate;
+}
+
+.versobs-path-sep {
+	color: var(--text-faint);
+	unicode-bidi: isolate;
+}
+
+.versobs-output {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--size-2-2);
+	width: min(28em, 100%);
+}
+
+.versobs-output-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.versobs-folder-btn {
+	flex: 1 1 16em;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	padding: var(--size-4-1) var(--size-4-3);
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-3);
+	min-width: 0;
+	overflow: hidden;
+	text-align: start;
+	font-size: var(--font-ui-small);
+}
+
+.versobs-folder-btn > span:last-child {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.versobs-output-name {
+	flex: 1;
+	min-width: 0;
+}
+
+.versobs-output-ext {
+	color: var(--text-muted);
+	direction: ltr;
+}
+
+.versobs-path-item button {
+	padding: 0 var(--size-4-1);
+	box-shadow: none;
+	background: transparent;
+}
+
+.versobs-command {
+	direction: ltr;
+	text-align: left;
+	user-select: all;
+	white-space: pre-wrap;
+	word-break: break-all;
+	padding: var(--size-4-2);
+	background: var(--background-secondary);
+	border-radius: var(--radius-s);
+}
+
+.versobs-error-box {
+	white-space: pre-wrap;
+	max-height: 12em;
+	overflow: auto;
+	color: var(--text-error);
+	font-size: var(--font-ui-smaller);
+}
+
+/* jobs panel */
+.versobs-jobs {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 0;
+	overflow: hidden;
+}
+
+.versobs-jobs-header {
+	flex: none;
+	padding: var(--size-4-1) var(--size-4-3) var(--size-4-2);
+}
+
+.versobs-jobs-title-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.versobs-jobs-title-row h4 {
+	flex: 1;
+	margin: var(--size-4-2) 0;
+}
+
+.versobs-status-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--text-faint);
+	flex: none;
+}
+
+.versobs-status-dot.is-ready {
+	background: var(--color-green);
+}
+
+.versobs-status-dot.is-warning {
+	background: var(--color-orange);
+}
+
+.versobs-jobs-summary {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-jobs-actions {
+	display: flex;
+	gap: var(--size-2-2);
+}
+
+.versobs-jobs-list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0 var(--size-4-3);
+}
+
+.versobs-jobs-section {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	margin: var(--size-4-2) 0 var(--size-2-2);
+}
+
+.versobs-empty {
+	color: var(--text-muted);
+	padding: var(--size-4-8) var(--size-4-4);
+	text-align: center;
+}
+
+.versobs-empty-icon {
+	display: flex;
+	justify-content: center;
+	margin-bottom: var(--size-4-2);
+	color: var(--text-faint);
+}
+
+.versobs-job-toggle {
+	margin-inline-start: calc(var(--size-2-1) * -1);
+}
+
+.versobs-job-details {
+	margin-top: var(--size-2-3);
+}
+
+.versobs-job-meta {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-job-detail-actions {
+	display: flex;
+	gap: var(--size-4-2);
+	margin-top: var(--size-2-3);
+}
+
+.versobs-job-output {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-2);
+}
+
+.versobs-job-output-icon {
+	display: inline-flex;
+}
+
+.versobs-job-output-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+/* "New job" launcher at the bottom of the jobs panel */
+.versobs-launcher {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	max-height: 50%;
+	border-top: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+
+.versobs-launcher-head {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--size-4-2);
+	width: 100%;
+	height: auto;
+	padding: var(--size-4-2) var(--size-4-3);
+	font-weight: var(--font-semibold);
+	text-align: start;
+}
+
+.versobs-launcher-chevron,
+.versobs-launcher-plus {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+
+.versobs-launcher-body {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	padding: 0 var(--size-4-3) var(--size-4-3);
+}
+
+.versobs-launcher-body.is-hidden {
+	display: none;
+}
+
+.versobs-launcher-search {
+	flex: none;
+	margin-bottom: var(--size-2-3);
+}
+
+.versobs-launcher-list {
+	overflow-y: auto;
+	min-height: 0;
+}
+
+.versobs-launcher-group {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	margin: var(--size-4-2) 0 var(--size-2-1);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.versobs-launcher-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-2-3) var(--size-4-2);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+	font-size: var(--font-ui-small);
+}
+
+.versobs-launcher-row:hover,
+.versobs-launcher-row.is-selected {
+	background: var(--background-modifier-hover);
+}
+
+.versobs-launcher-row.is-selected {
+	outline: 1px solid var(--interactive-accent);
+}
+
+.versobs-launcher-icon {
+	display: inline-flex;
+	color: var(--text-muted);
+	flex: none;
+}
+
+.versobs-launcher-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.versobs-launcher-empty,
+.versobs-launcher-warning {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	padding: var(--size-4-2);
+}
+
+.versobs-launcher-warning {
+	color: var(--text-warning, var(--color-orange));
+}
+
+.versobs-job {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	padding: var(--size-4-2) var(--size-4-3);
+	margin-bottom: var(--size-4-2);
+	background: var(--background-primary);
+}
+
+.versobs-job.is-error {
+	border-color: var(--background-modifier-error);
+}
+
+.versobs-job-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.versobs-job-icon {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+
+.versobs-job.is-success .versobs-job-icon {
+	color: var(--color-green);
+}
+
+.versobs-job.is-error .versobs-job-icon {
+	color: var(--text-error);
+}
+
+.versobs-job.is-interrupted {
+	border-color: var(--color-orange);
+}
+
+.versobs-job.is-interrupted .versobs-job-icon {
+	color: var(--color-orange);
+}
+
+.versobs-job.is-running .versobs-job-icon svg {
+	animation: versobs-spin 1.2s linear infinite;
+}
+
+.versobs-job-title {
+	flex: 1;
+	font-weight: var(--font-semibold);
+	cursor: pointer;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.versobs-job-time {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.versobs-job-label,
+.versobs-job-cost {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-top: var(--size-2-2);
+}
+
+.versobs-job-error {
+	color: var(--text-error);
+	font-size: var(--font-ui-smaller);
+	margin-top: var(--size-2-2);
+	white-space: pre-wrap;
+}
+
+.versobs-job-warning {
+	color: var(--text-warning);
+	font-size: var(--font-ui-smaller);
+	margin-top: var(--size-2-2);
+	white-space: pre-wrap;
+}
+
+.versobs-job-outputs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-2) var(--size-4-3);
+	margin-top: var(--size-2-3);
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-job-logs {
+	max-height: 16em;
+	overflow: auto;
+	white-space: pre-wrap;
+	font-size: var(--font-ui-smaller);
+	background: var(--background-secondary);
+	padding: var(--size-4-2);
+	border-radius: var(--radius-s);
+	margin-top: var(--size-4-2);
+}
+
+.versobs-indeterminate {
+	height: 4px;
+	margin-top: var(--size-2-3);
+	border-radius: 2px;
+	background: linear-gradient(90deg, transparent, var(--interactive-accent), transparent);
+	background-size: 40% 100%;
+	background-repeat: no-repeat;
+	animation: versobs-slide 1.4s ease-in-out infinite;
+}
+
+.versobs-icon-button {
+	padding: var(--size-2-1);
+}
+
+.versobs-status.is-warning {
+	color: var(--text-warning);
+}
+
+.versobs-status-icon {
+	display: inline-flex;
+	vertical-align: middle;
+}
+
+.versobs-status-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+.versobs-notice-link {
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+@keyframes versobs-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes versobs-slide {
+	0% {
+		background-position: -40% 0;
+	}
+	100% {
+		background-position: 140% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.versobs-job.is-running .versobs-job-icon svg,
+	.versobs-indeterminate {
+		animation: none;
+	}
+}
+
+/* Telegram notes review */
+.versobs-notes-review {
+	width: min(52em, 95vw);
+}
+
+.versobs-notes-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	max-height: 62vh;
+	overflow-y: auto;
+	padding-inline-end: var(--size-2-2);
+}
+
+.versobs-note-card {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	padding: var(--size-4-2) var(--size-4-3);
+	background: var(--background-secondary);
+}
+
+.versobs-note-head,
+.versobs-note-meta,
+.versobs-msg-line,
+.versobs-notes-footer,
+.versobs-notes-buttons {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.versobs-note-num {
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+	min-width: 1.5em;
+	text-align: center;
+}
+
+.versobs-note-title {
+	flex: 1;
+	font-weight: var(--font-semibold);
+}
+
+.versobs-note-actions {
+	display: flex;
+	gap: var(--size-2-1);
+}
+
+.versobs-note-meta {
+	margin-block: var(--size-2-3);
+	flex-wrap: wrap;
+}
+
+.versobs-note-tags {
+	flex: 1;
+	min-width: 10em;
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-note-append-btn {
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-note-append {
+	cursor: default;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-accent);
+}
+
+.versobs-note-messages {
+	display: flex;
+	flex-direction: column;
+}
+
+.versobs-msg {
+	padding-block: var(--size-2-2);
+	border-radius: var(--radius-s);
+}
+
+.versobs-msg:hover {
+	background: var(--background-modifier-hover);
+}
+
+.versobs-msg-time {
+	font-variant-numeric: tabular-nums;
+	min-width: 3em;
+}
+
+.versobs-msg-kind {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+
+.versobs-msg-label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+	unicode-bidi: plaintext;
+}
+
+.versobs-msg-reply {
+	display: inline-flex;
+	color: var(--text-faint);
+}
+
+.versobs-msg-role {
+	font-size: var(--font-ui-smaller);
+	padding-inline: var(--size-4-2);
+	min-width: 6em;
+}
+
+.versobs-msg-role-source {
+	color: var(--text-accent);
+}
+
+.versobs-msg-move {
+	max-width: 12em;
+	font-size: var(--font-ui-smaller);
+}
+
+.versobs-msg-body {
+	margin-block-start: var(--size-2-2);
+	margin-inline-start: 4.5em;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-2);
+}
+
+.versobs-msg-text {
+	white-space: pre-wrap;
+	unicode-bidi: plaintext;
+	font-size: var(--font-ui-small);
+	max-height: 18em;
+	overflow-y: auto;
+}
+
+.versobs-msg-file {
+	border-inline-start: 2px solid var(--background-modifier-border);
+	padding-inline-start: var(--size-4-2);
+	color: var(--text-muted);
+}
+
+.versobs-msg-error {
+	color: var(--text-error);
+}
+
+.versobs-note-split {
+	display: flex;
+	justify-content: center;
+	height: 0.4em;
+	overflow: visible;
+	opacity: 0;
+	transition: opacity 120ms ease-out;
+}
+
+.versobs-note-split button {
+	position: relative;
+	top: -0.7em;
+	gap: var(--size-2-2);
+	font-size: var(--font-ui-smaller);
+	background: var(--background-primary);
+	z-index: 1;
+}
+
+.versobs-note-messages:hover .versobs-note-split,
+.versobs-note-split:focus-within {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.versobs-note-split {
+		opacity: 1;
+		height: auto;
+	}
+
+	.versobs-note-split button {
+		top: 0;
+	}
+}
+
+.versobs-notes-ignored > summary {
+	cursor: pointer;
+	color: var(--text-muted);
+	padding-block: var(--size-4-2);
+}
+
+.versobs-notes-footer {
+	justify-content: space-between;
+	flex-wrap: wrap;
+	margin-block-start: var(--size-4-3);
+}

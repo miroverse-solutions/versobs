@@ -23,5 +23,11 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.72.2",
     "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "@verslib/client": "file:../verslib/packages/verslib-client",
+    "@verslib/node-transport": "file:../verslib/packages/verslib-node-transport",
+    "@verslib/reader-ui": "file:../verslib/packages/verslib-reader-ui",
+    "vue": "3.5.13"
   }
 }

@@ -13,6 +13,10 @@ export interface VersobsSettings {
 	verslinePath: string;
 	/** Folder for Versline caches; empty = Versline's default (outside the vault). */
 	workdir: string;
+	/** Experimental Verslib reader: path to the verslib bridge binary; empty = env or PATH. */
+	verslibBridgePath: string;
+	/** Experimental Verslib reader: read-only source mount root; empty = env or /mnt/win-c. */
+	verslibMountRoot: string;
 	debugLogs: boolean;
 	concurrency: number;
 	/** How many times Versline tries each API call before giving up (VERSLINE_MAX_RETRIES). */
@@ -51,6 +55,8 @@ export const DEFAULT_SETTINGS: VersobsSettings = {
 	language: "auto",
 	verslinePath: "",
 	workdir: "",
+	verslibBridgePath: "",
+	verslibMountRoot: "",
 	debugLogs: false,
 	concurrency: 2,
 	maxRetries: 3,

@@ -12,6 +12,7 @@ import { JOBS_VIEW, JobsView } from "./jobs/jobs-view";
 import { StatusBar } from "./jobs/status-bar";
 import { MODULES } from "./modules";
 import { askUser } from "./ui/prompt-modal";
+import { VERSLIB_VIEW, VerslibReaderView } from "./verslib/reader-view";
 
 interface PluginStatus {
 	installed: string | null;
@@ -60,6 +61,8 @@ export default class VersobsPlugin extends Plugin {
 		this.host = new ModuleHost(this.core, MODULES);
 
 		this.registerView(JOBS_VIEW, (leaf) => new JobsView(leaf, this.core));
+		// Experimental: shared Verslib reader (desktop-only; spawns the local bridge binary).
+		this.registerView(VERSLIB_VIEW, (leaf) => new VerslibReaderView(leaf, () => this.settings));
 		this.statusBar = new StatusBar(this.addStatusBarItem(), this.core, () => void this.openJobs());
 		this.registerEvent(bridge.on("change", () => this.statusBar.update()));
 		this.registerEvent(jobs.on("change", () => this.statusBar.update()));
@@ -79,6 +82,8 @@ export default class VersobsPlugin extends Plugin {
 
 		this.addRibbonIcon("audio-waveform", t("ribbon.jobs"), () => void this.openJobs());
 		this.addCommand({ id: "open-jobs", name: t("cmd.openJobs"), callback: () => void this.openJobs() });
+		this.addRibbonIcon("book-open", t("ribbon.verslib"), () => void this.openVerslibReader());
+		this.addCommand({ id: "open-verslib-reader", name: t("cmd.openVerslib"), callback: () => void this.openVerslibReader() });
 		this.addCommand({
 			id: "check-versline",
 			name: t("cmd.checkVersline"),
@@ -129,6 +134,17 @@ export default class VersobsPlugin extends Plugin {
 		}
 		const leaf = this.app.workspace.getRightLeaf(false);
 		await leaf?.setViewState({ type: JOBS_VIEW, active: true });
+		if (leaf) await this.app.workspace.revealLeaf(leaf);
+	}
+
+	async openVerslibReader(): Promise<void> {
+		const existing = this.app.workspace.getLeavesOfType(VERSLIB_VIEW)[0];
+		if (existing) {
+			await this.app.workspace.revealLeaf(existing);
+			return;
+		}
+		const leaf = this.app.workspace.getRightLeaf(false);
+		await leaf?.setViewState({ type: VERSLIB_VIEW, active: true });
 		if (leaf) await this.app.workspace.revealLeaf(leaf);
 	}
 
