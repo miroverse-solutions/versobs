@@ -229,6 +229,7 @@ export default class VersobsPlugin extends Plugin {
 			if (interactive) new Notice(t("update.checkFailed", { error: String((err as Error).message ?? err) }), 8000);
 			return;
 		}
+		if (info.current !== bridge.manifest?.versline) await bridge.refresh();
 		if (!info.update_available) {
 			if (interactive) new Notice(t("update.verslineLatest", { version: info.current }));
 			return;
@@ -241,15 +242,24 @@ export default class VersobsPlugin extends Plugin {
 					.setButtonText(t("update.install"))
 					.setCta()
 					.onClick(async () => {
+						const windows = process.platform === "win32";
 						const result = await this.core.runTool({
 							tool: "system.update",
-							title: t("update.verslineTitle"),
+							title: t(windows ? "update.verslineLaunch" : "update.verslineTitle"),
 							skipForm: true,
 							remember: false,
 						});
-						if (result?.outcome.status === "success") {
-							new Notice(t("update.verslineDone"), 10000);
-							await bridge.refresh();
+						if (result?.outcome.status !== "success") return;
+						if (windows) {
+							new Notice(t("update.verslinePending"), 15000);
+							return;
+						}
+						await bridge.refresh();
+						const version = bridge.manifest?.versline;
+						if (version && compareVersions(version, info.latest) >= 0) {
+							new Notice(t("update.verslineDone", { version }), 10000);
+						} else {
+							new Notice(t("update.verslineUnverified", { version: info.latest }), 10000);
 						}
 					}),
 			)

@@ -1,4 +1,5 @@
 import { builtinModules } from "node:module";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "node:process";
 import esbuild from "esbuild";
@@ -8,6 +9,10 @@ Versobs — Versline tools for Obsidian. Built with esbuild; see https://github.
 */`;
 
 const production = process.argv[2] === "production";
+const fontLicenseDir = resolve("../verslib/packages/verslib-reader-ui/licenses");
+const fontLicenses = ["Vazirmatn-OFL.txt", "Noto-Naskh-Arabic-OFL.txt"]
+	.map((name) => readFileSync(resolve(fontLicenseDir, name), "utf8"))
+	.join("\n\n");
 
 const context = await esbuild.context({
 	banner: { js: banner },
@@ -48,6 +53,10 @@ const context = await esbuild.context({
 const cssContext = await esbuild.context({
 	entryPoints: ["src/plugin.css"],
 	bundle: true,
+	banner: { css: `/*!\n${fontLicenses}\n*/` },
+	// Keep the open-licensed reader fonts inside the stylesheet Obsidian also
+	// loads in popout windows; no separate vault assets are required.
+	loader: { ".woff2": "dataurl" },
 	outfile: "styles.css",
 	logLevel: "info",
 });

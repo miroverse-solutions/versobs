@@ -1,4 +1,5 @@
 // Knows where Versline is, whether it is usable, and how to run its tools with this vault's settings.
+import { homedir } from "node:os";
 import { Events, type App } from "obsidian";
 import { BridgeError, call, type ClientOptions, fetchManifest, runTool, type RunHandle } from "../bridge/client";
 import { locateVersline } from "../bridge/locator";
@@ -103,8 +104,10 @@ export class BridgeService extends Events {
 	}
 
 	/** Options for a job: the vault's API key travels in the environment, never on the command line. */
-	options(): ClientOptions {
+	options(tool?: string): ClientOptions {
 		const options = this.baseOptions();
+		// Older Windows updaters inherit the bridge workdir, which can be inside the install folder.
+		if (tool === "system.update" && process.platform === "win32") options.workdir = homedir();
 		const s = this.settings();
 		options.env = { VERSLINE_MAX_RETRIES: String(s.maxRetries) };
 		if (s.vaultLlm && s.llmApiKeySecret) {
@@ -126,12 +129,12 @@ export class BridgeService extends Events {
 	}
 
 	run(tool: string, params: Record<string, unknown>, onEvent: (event: BridgeEvent) => void): RunHandle {
-		return runTool(this.options(), tool, params, onEvent, this.llmOverrides());
+		return runTool(this.options(tool), tool, params, onEvent, this.llmOverrides());
 	}
 
 	/** Run a tool without UI and return its result data. */
 	call<T = Record<string, unknown>>(tool: string, params: Record<string, unknown> = {}): Promise<T> {
-		return call(this.options(), tool, params) as Promise<T>;
+		return call(this.options(tool), tool, params) as Promise<T>;
 	}
 
 	async loadConfig(): Promise<VerslineConfig | null> {

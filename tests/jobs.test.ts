@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("obsidian", () => {
@@ -16,8 +17,9 @@ vi.mock("obsidian", () => {
 
 import type { RunHandle, RunOutcome } from "../src/bridge/client";
 import type { ToolSpec } from "../src/bridge/protocol";
-import type { BridgeService } from "../src/core/bridge-service";
+import { BridgeService } from "../src/core/bridge-service";
 import { groupLaunchers, type Launcher } from "../src/core/launchers";
+import { DEFAULT_SETTINGS } from "../src/core/settings";
 import { JobManager } from "../src/jobs/job-manager";
 import { parseJobs, serializeJob } from "../src/jobs/job-store";
 
@@ -57,6 +59,19 @@ function fakeBridge() {
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+
+it("runs Windows updates outside the configured bridge work folder", () => {
+	const platform = process.platform;
+	Object.defineProperty(process, "platform", { value: "win32" });
+	try {
+		const workdir = "C:\\Users\\user\\AppData\\Local\\Versline\\bridge";
+		const bridge = new BridgeService({} as ConstructorParameters<typeof BridgeService>[0], () => ({ ...DEFAULT_SETTINGS, workdir }));
+		expect(bridge.options("system.update").workdir).toBe(homedir());
+		expect(bridge.options("transcribe").workdir).toBe(workdir);
+	} finally {
+		Object.defineProperty(process, "platform", { value: platform });
+	}
+});
 
 describe("JobManager retry", () => {
 	it("keeps the caller waiting through a failure and resumes it on a successful retry", async () => {
