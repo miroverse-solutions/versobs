@@ -2,8 +2,10 @@
 // A failed job can be retried in place; Versline keeps per-chunk progress, so a retry resumes instead of starting over.
 import { Events } from "obsidian";
 import type { RunHandle, RunOutcome } from "../bridge/client";
-import type { BridgeEvent, CostInfo } from "../bridge/protocol";
+import { addCost, type BridgeEvent, type CostInfo } from "../bridge/protocol";
 import type { BridgeService } from "../core/bridge-service";
+
+export { addCost };
 
 /** "interrupted": Obsidian closed (or the plugin unloaded) while the job was running or queued. */
 export type JobStatus = "queued" | "running" | "success" | "error" | "cancelled" | "interrupted";
@@ -15,6 +17,8 @@ export interface JobLog {
 }
 
 export interface Job {
+	/** Only the presence flag survives serialization. */
+	requiresExtraBody?: boolean;
 	id: number;
 	tool: string;
 	title: string;
@@ -49,6 +53,7 @@ export interface PromptRequest {
 }
 
 export interface JobSpec {
+	extraBody?: string;
 	tool: string;
 	title: string;
 	params: Record<string, unknown>;
@@ -63,20 +68,6 @@ const MAX_HISTORY = 30;
 export const isActive = (job: Job): boolean => job.status === "running" || job.status === "queued";
 export const canRetry = (job: Job): boolean =>
 	job.retryable && (job.status === "error" || job.status === "cancelled" || job.status === "interrupted");
-
-export function addCost(a: CostInfo | null, b: CostInfo | null): CostInfo | null {
-	if (!a) return b ? { ...b } : null;
-	if (!b) return { ...a };
-	const add = (x: number | null, y: number | null) => (x === null && y === null ? null : (x ?? 0) + (y ?? 0));
-	return {
-		input_tokens: a.input_tokens + b.input_tokens,
-		output_tokens: a.output_tokens + b.output_tokens,
-		cached_tokens: a.cached_tokens + b.cached_tokens,
-		usd: add(a.usd, b.usd),
-		irt: add(a.irt, b.irt),
-		error: b.error ?? a.error,
-	};
-}
 
 function stoppedOutcome(status: "cancelled" | "interrupted", message: string): RunOutcome {
 	return {
@@ -93,6 +84,7 @@ function stoppedOutcome(status: "cancelled" | "interrupted", message: string): R
 export class JobManager extends Events {
 	jobs: Job[] = [];
 	private nextId = 1;
+	private extraBodies = new WeakMap<Job, string>();
 	private handles = new Map<number, RunHandle>();
 	private queue: Job[] = [];
 	/** Callers awaiting a job's final outcome (see JobSpec.retryable). */
@@ -136,6 +128,10 @@ export class JobManager extends Events {
 			startedAt: null,
 			endedAt: null,
 		};
+		if (spec.tool === "transcribe" && spec.extraBody) {
+			job.requiresExtraBody = true;
+			this.extraBodies.set(job, spec.extraBody);
+		}
 		this.jobs.unshift(job);
 		this.trimHistory();
 		const done = new Promise<RunOutcome>((resolve) => this.waiters.set(job.id, resolve));
@@ -145,9 +141,17 @@ export class JobManager extends Events {
 		return { job, done };
 	}
 
+	needsExtraBody(job: Job): boolean {
+		return job.requiresExtraBody === true && !this.extraBodies.has(job);
+	}
+
 	/** Run a failed, cancelled or interrupted job again with the same parameters. */
-	retry(job: Job): boolean {
+	retry(job: Job, extraBody?: string): boolean {
 		if (!canRetry(job) || !this.jobs.includes(job)) return false;
+		if (this.needsExtraBody(job)) {
+			if (!extraBody) return false;
+			this.extraBodies.set(job, extraBody);
+		}
 		job.priorCost = addCost(job.priorCost, job.cost);
 		job.cost = null;
 		job.attempts += 1;
@@ -264,7 +268,7 @@ export class JobManager extends Events {
 		job.startedAt = Date.now();
 		this.changed(job);
 
-		const handle = this.bridge.run(job.tool, job.params, (event) => this.onEvent(job, event));
+		const handle = this.bridge.run(job.tool, job.params, (event) => this.onEvent(job, event), this.extraBodies.get(job));
 		this.handles.set(job.id, handle);
 		void handle.done.then((outcome) => {
 			if (this.handles.get(job.id) !== handle) return; // disposed meanwhile
@@ -279,6 +283,7 @@ export class JobManager extends Events {
 	}
 
 	private end(job: Job, outcome: RunOutcome, status: JobStatus): void {
+		if (status === "success" || !job.retryable) this.extraBodies.delete(job);
 		job.outcome = outcome;
 		job.status = status;
 		job.endedAt = Date.now();

@@ -48,6 +48,13 @@ const spec: ToolSpec = {
 };
 
 describe("protocol", () => {
+	it("removes Versline's extra_body echo before it can reach the saved job logs", () => {
+		const decoder = new LineDecoder();
+		const echo = { type: "log", level: "info", message: '🔧 Extra request body enabled: {"key":"private"}' };
+		const normal = { ...echo, message: "Transcribing" };
+		expect(decoder.push(JSON.stringify(echo) + "\n" + JSON.stringify(normal) + "\n")).toEqual([normal]);
+	});
+
 	it("decodes NDJSON across chunk boundaries and skips noise", () => {
 		const decoder = new LineDecoder();
 		expect(decoder.push('{"type":"hello","versline":"1.6.0","protocol":1,"tool":"x"}\n{"type":"pro')).toHaveLength(1);
@@ -284,6 +291,7 @@ describe("Ogg support check", () => {
 
 	it("asks for an update only for local Ogg files on an old Versline", () => {
 		expect(oggNeedsUpdate(["a/voice.OGG"], "1.11.1")).toBe(true);
+		expect(oggNeedsUpdate(["voice.opus"], "1.2.0", true)).toBe(false);
 		expect(oggNeedsUpdate(["a.mp3", "b.opus"], "1.11.1")).toBe(true);
 		expect(oggNeedsUpdate(["a/voice.ogg"], "1.11.2")).toBe(false);
 		expect(oggNeedsUpdate(["a.oga", "b.m4a", "https://x.y/c.ogg"], "1.11.1")).toBe(false);

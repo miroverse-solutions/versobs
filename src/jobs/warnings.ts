@@ -27,6 +27,8 @@ export function resultWarnings(data: Record<string, unknown> | undefined | null)
 
 /** A warning in the plugin's language when its kind is known, otherwise Versline's own message. */
 export function warningText(warning: JobWarning): string {
+	if (warning.kind === "approximate") return t("index.approximateHelp");
+	if (warning.kind === "skipped_ranges" && !warning.input) return t("index.skipped");
 	if (warning.kind !== "skipped_ranges" || !warning.ranges?.length) return warning.message;
 	const models: string[] = [];
 	for (const range of warning.ranges) for (const m of range.models ?? []) if (!models.includes(m)) models.push(m);
@@ -36,4 +38,8 @@ export function warningText(warning: JobWarning): string {
 		ranges: joinList(warning.ranges.map((r) => t("transcribe.skippedRange", { start: r.start_label, end: r.end_label }))),
 		models: models.join(" / "),
 	});
+}
+
+export function isIndexOutput(tool: string, path: string): boolean {
+	return tool === "audio.index" || (tool === "transcribe" && /_audio_index\.md$/i.test(path));
 }

@@ -1,5 +1,6 @@
 // Small helpers shared by feature modules.
 import { type Editor, type Menu, Notice, type TAbstractFile, TFile } from "obsidian";
+import { isIndexOutput, resultWarnings, warningText } from "../jobs/warnings";
 import { oggNeedsUpdate } from "../core/version";
 import type { RunResult, Versobs } from "../core/versobs";
 import { type MessageKey, t } from "../i18n";
@@ -20,7 +21,7 @@ export const isDocument = (f: TAbstractFile | null): f is TFile =>
 /** False (with a notice) when an input is Ogg audio and the installed Versline can't handle it. */
 export async function requireOggSupport(core: Versobs, tool: string, inputs: string[]): Promise<boolean> {
 	if (!(await core.requireTool(tool))) return false;
-	if (!oggNeedsUpdate(inputs, core.bridge.manifest?.versline ?? "0")) return true;
+	if (!oggNeedsUpdate(inputs, core.bridge.manifest?.versline ?? "0", core.bridge.has("audio.index"))) return true;
 	new Notice(t("media.oggOutdated"), 10000);
 	return false;
 }
@@ -118,4 +119,23 @@ export function selectionCommandGuard(editor: Editor): string | null {
 		return null;
 	}
 	return text;
+}
+
+/** Keep index timing warnings and transcription gaps on their own outputs. */
+export async function reportAudioWarnings(core: Versobs, result: RunResult, notes: TFile[]): Promise<void> {
+	const warnings = resultWarnings(result.outcome.data);
+	for (const warning of warnings) {
+		const approximate = warning.kind === "approximate";
+		const title = t(approximate ? "index.approximate" : "transcribe.skippedTitle");
+		const text = warningText(warning);
+		new Notice(`⚠️ ${title}\n\n${text}`, 0);
+		const target = warning.output ? core.paths.toVault(warning.output)?.replace(/\.json$/i, ".md") : undefined;
+		const index = approximate || result.spec.name === "audio.index";
+		const candidates = notes.filter((n) => isIndexOutput(result.spec.name, n.path) === index);
+		const note = target ? candidates.find((n) => n.path === target) : candidates.length === 1 ? candidates[0] : undefined;
+		if (!note) continue;
+		await core.app.vault.process(note, (data) =>
+			data.includes(text) ? data : afterFrontmatter(data, callout("warning", title, text) + "\n"),
+		);
+	}
 }

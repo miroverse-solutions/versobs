@@ -15,7 +15,8 @@ export function compareVersions(a: string, b: string): number {
 export const OGG_VERSLINE = "1.11.2";
 
 /** Whether any of these files is Ogg audio the installed Versline is too old for (links are not checked). */
-export function oggNeedsUpdate(inputs: string[], version: string): boolean {
+export function oggNeedsUpdate(inputs: string[], version: string, hasAudioIndex = false): boolean {
 	const ogg = inputs.some((i) => !/^https?:\/\//i.test(i) && /\.(ogg|opus)$/i.test(i));
-	return ogg && compareVersions(version, OGG_VERSLINE) < 0;
+	// The newer bridge with audio.index can report a lower version than 1.11.2.
+	return ogg && !hasAudioIndex && compareVersions(version, OGG_VERSLINE) < 0;
 }

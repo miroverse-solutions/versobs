@@ -36,7 +36,7 @@ versline obsidian install --vault ~/Notes    # یا یک والت مشخص
 
 ۳. در Obsidian از **Settings ← Community plugins** افزونه‌ی **Versobs** را فعال کنید (فقط بار اول).
 
-۴. در تنظیمات افزونه سرویس هوش مصنوعی و کلید API را وارد کنید (یا یک بار `versline init` را اجرا کنید).
+۴. برای استفاده از API، در تنظیمات افزونه سرویس و کلید را وارد کنید یا یک بار `versline init` را اجرا کنید. برای پیاده‌سازی محلی با TinyASR کلید لازم نیست.
 
 برای **به‌روزرسانی** همان دستور `versline obsidian install` را دوباره اجرا کنید یا در Obsidian فرمان «بررسی نسخه‌ی جدید افزونه» را بزنید.
 
@@ -46,6 +46,14 @@ versline obsidian install --vault ~/Notes    # یا یک والت مشخص
 - روی متن انتخاب‌شده راست‌کلیک کنید: خلاصه یا ترجمه.
 - در فهرست فرمان‌ها (Ctrl/Cmd+P) «Versobs» را جستجو کنید؛ فرمان «اجرای یک ابزار ورس‌لاین…» همه‌ی ابزارها را نشان می‌دهد.
 - پنل **کارهای ورس‌لاین** (آیکن نوار کناری) پیشرفت، گزارش، هزینه و خروجی هر کار را نشان می‌دهد و کارها قابل لغوند. کار ناموفق یا لغوشده دکمه‌ی **تلاش دوباره** دارد و از همان جایی که مانده ادامه می‌دهد (هزینه‌ی بخش‌های انجام‌شده دوباره پرداخت نمی‌شود). فهرست کارها بعد از بستن Obsidian هم می‌ماند؛ کاری که هنگام بستن در حال اجرا بود با دکمه‌ی **ادامه** از سر گرفته می‌شود.
+
+### تنظیمات پیاده‌سازی و فهرست صوتی
+
+- در پنجرهٔ پیاده‌سازی، **گزینه‌های بیشتر** را باز کنید. کادر `extra_body` فقط برای همین اجرا و همهٔ ورودی‌های انتخاب‌شده است. کادر خالی به معنی استفاده از پیش‌فرض ورس‌لاین است. یک شیء JSON مثل `{"reasoning":{"max_tokens":1500}}` جایگزین آن می‌شود و `{}` پیش‌فرض را برای این اجرا حذف می‌کند. این گزینه روی درخواست‌های API سازگار اثر دارد. برای پردازش دوبارهٔ خروجی‌های موجود، گزینهٔ انجام دوباره را فعال کنید.
+- افزونه مقدار سفارشی را در تنظیمات یا تاریخچه ذخیره نمی‌کند. تلاش مجدد در همین نشست از همان مقدار استفاده می‌کند. پس از بازگشایی Obsidian باید آن را دوباره وارد کنید.
+- در نسخه‌های پشتیبانی‌شدهٔ ورس‌لاین، برای پیاده‌سازی محلی مدل `tinyasr` و در صورت نیاز زبان‌هایی مثل `fa,ar,en` را وارد کنید. [راه‌اندازی TinyASR](https://github.com/miroverse-solutions/versline/blob/main/docs/en/commands.md#tinyasr) و نصب FFmpeg لازم است. خروجی شامل متن Markdown و زمان واژه‌ها در JSON است. انتخاب TinyASR فقط برای زمان‌گذاری، پردازش مدل اصلی را آفلاین نمی‌کند.
+- فهرست موضوعی فارسی را همراه پیاده‌سازی بسازید یا فرمان **ساخت فهرست صوتی** را روی صوت، ویدیو یا متن زمان‌دار اجرا کنید. فرمان مستقل خروجی Markdown یا TXT می‌دهد. ساخت فهرست به مدل متنی نیاز دارد و ممکن است متن را به سرویس بیرونی بفرستد.
+- در تنظیمات ورس‌لاین یا بخش مخصوص والت، برای متن، صوت و تصویر مسیر API یا ابزار خط فرمان و مدل آن را انتخاب کنید. گزینه‌ها به قابلیت‌های ورس‌لاین نصب‌شده بستگی دارند. ابزار خط فرمان باید نصب و به حساب کاربری متصل باشد. هزینهٔ آن جدا از هزینهٔ API است و در افزونه با برچسب «نامشخص» نمایش داده می‌شود.
 
 </div>
 
@@ -62,9 +70,19 @@ The work is done by [Versline](https://github.com/miroverse-solutions/versline) 
 1. Install Versline: `curl -LsSf https://raw.githubusercontent.com/miroverse-solutions/versline/main/install.sh | sh` (on Windows: `irm https://raw.githubusercontent.com/miroverse-solutions/versline/main/install.ps1 | iex`).
 2. Install the plugin into your vault: `versline obsidian install [--vault PATH]`.
 3. Enable **Versobs** in **Settings → Community plugins** (first time only).
-4. Set the AI provider and API key in the plugin settings, or run `versline init` once.
+4. For API access, set the provider and key in the plugin settings or run `versline init` once. Local TinyASR transcription needs no API key.
 
 To update, run `versline obsidian install` again, or use the command **Check for plugin update**.
+
+## Transcription and audio indexes
+
+In **Transcribe → More options**, **Extra body (JSON)** applies to compatible API requests for this run, including every selected input. Leave it empty to inherit Versline’s default, enter a JSON object such as `{"reasoning":{"max_tokens":1500}}` to replace it, or use `{}` to clear it. Use **Redo from scratch** to reprocess completed outputs. Retries in the same session reuse the value. After a restart, Versobs asks for it again because the value is excluded from settings and job history.
+
+Additional options appear when the installed Versline bridge supports them.
+
+- For offline transcription, [install TinyASR](https://github.com/miroverse-solutions/versline/blob/main/docs/en/commands.md#tinyasr) and FFmpeg, enter `tinyasr` as the transcription model and optionally specify languages such as `fa,ar,en`. This produces Markdown and word-level JSON. Using TinyASR only for timestamps still allows the main model to upload the recording.
+- Enable the separate topic index in the transcription form or use **Create audio topic index** on recordings or timed transcripts. The standalone command supports Markdown and TXT. A Persian topic index requires a text model, which may send the transcript to an external provider.
+- Choose API or CLI processing for text, audio and images in the shared settings or for this vault. Media routes inherit the text route unless overridden. Install and authenticate each selected CLI first. Use an audio-capable route for recordings. The jobs panel reports CLI costs as unknown alongside any API charges.
 
 ## Jobs
 

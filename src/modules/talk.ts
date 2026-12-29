@@ -5,7 +5,7 @@ import { Notice, type TFile } from "obsidian";
 import type { ModuleContext, VersobsModule } from "../core/module";
 import { t } from "../i18n";
 import { activeFileCommand, addMenuItem, isMedia, outputName, requireOggSupport } from "./_shared";
-import { embedMedia, reportSkipped } from "./transcribe";
+import { embedMedia } from "./transcribe";
 
 async function taqrir(ctx: ModuleContext, file: TFile): Promise<void> {
 	const core = ctx.core;
@@ -18,7 +18,6 @@ async function taqrir(ctx: ModuleContext, file: TFile): Promise<void> {
 	});
 	const notes = await core.finish(result, { source: file });
 	await embedMedia(ctx, file, notes);
-	await reportSkipped(ctx, result, notes);
 }
 
 async function find(ctx: ModuleContext, file: TFile): Promise<void> {
@@ -37,7 +36,6 @@ async function find(ctx: ModuleContext, file: TFile): Promise<void> {
 	}
 	const notes = await core.finish(result, { source: file });
 	await embedMedia(ctx, file, notes);
-	await reportSkipped(ctx, result, notes);
 }
 
 export const talkModule: VersobsModule = {

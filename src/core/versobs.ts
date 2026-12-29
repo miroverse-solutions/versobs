@@ -6,7 +6,8 @@ import { defaultsOf, expandPattern, fieldsOf, inputStem, isPathWidget, primaryIn
 import { pick, t } from "../i18n";
 import type { Job, JobManager } from "../jobs/job-manager";
 import type VersobsPlugin from "../main";
-import { notifyOutputs } from "../modules/_shared";
+import { isIndexOutput } from "../jobs/warnings";
+import { notifyOutputs, reportAudioWarnings } from "../modules/_shared";
 import { OUTPUT_FOLDER_KEY, openForm } from "../ui/schema-form-modal";
 import { SetupModal } from "../ui/setup-modal";
 import type { BridgeService } from "./bridge-service";
@@ -116,6 +117,7 @@ export class Versobs {
 		let values: Record<string, unknown> = { ...defaultsOf(spec), ...remembered, ...(options.values ?? {}) };
 		this.fillOutputDefault(spec, values, options.values ?? {});
 
+		let extraBody: string | undefined;
 		if (!options.skipForm) {
 			const submitted = await openForm(this.app, {
 				spec,
@@ -126,7 +128,8 @@ export class Versobs {
 				submitText: options.submitText,
 			});
 			if (!submitted) return null;
-			values = { ...pickHidden(values, options.hidden), ...submitted };
+			extraBody = submitted.extraBody;
+			values = { ...pickHidden(values, options.hidden), ...submitted.values };
 			if (options.remember !== false) await this.remember(spec, values);
 		}
 
@@ -138,6 +141,7 @@ export class Versobs {
 			tool: spec.name,
 			title,
 			params,
+			extraBody,
 			sourcePath: this.sourceOf(spec, values),
 			retryable: options.retryable,
 		});
@@ -169,10 +173,10 @@ export class Versobs {
 			outputFolder: (options.hidden?.length ?? 0) > 0,
 		});
 		if (!submitted) return;
-		const rawFolder = submitted[OUTPUT_FOLDER_KEY];
+		const rawFolder = submitted.values[OUTPUT_FOLDER_KEY];
 		const folder = typeof rawFolder === "string" ? rawFolder : null;
-		delete submitted[OUTPUT_FOLDER_KEY];
-		values = { ...pickHidden(values, options.hidden), ...submitted };
+		delete submitted.values[OUTPUT_FOLDER_KEY];
+		values = { ...pickHidden(values, options.hidden), ...submitted.values };
 		await this.remember(spec, values);
 
 		const raw = values[input.key];
@@ -194,6 +198,7 @@ export class Versobs {
 				tool: spec.name,
 				title,
 				params: this.toBridgeParams(spec, own),
+				extraBody: submitted.extraBody,
 				sourcePath: this.sourceOf(spec, own),
 			});
 			new Notice(t("notice.started", { title }), 2500);
@@ -241,8 +246,17 @@ export class Versobs {
 
 	/** Run a failed or interrupted job again (Versline resumes from its cached progress). */
 	async retryJob(job: Job): Promise<void> {
-		if (!(await this.requireTool(job.tool))) return;
-		if (this.jobs.retry(job)) new Notice(t("notice.started", { title: job.title }), 2500);
+		const spec = await this.requireTool(job.tool);
+		if (!spec) return;
+		let extraBody: string | undefined;
+		if (this.jobs.needsExtraBody(job)) {
+			const submitted = await openForm(this.app, {
+				spec, title: job.title, values: {}, retryExtraBody: true, intro: t("transcribe.bodyRetry"),
+			});
+			if (!submitted) return;
+			extraBody = submitted.extraBody;
+		}
+		if (this.jobs.retry(job, extraBody)) new Notice(t("notice.started", { title: job.title }), 2500);
 	}
 
 	/** Outputs of a job nobody is waiting for (retried after a restart or after its caller gave up). */
@@ -329,12 +343,18 @@ export class Versobs {
 			.filter((a) => a.exists && (a.kind === "note" || /\.md$/i.test(a.path)))
 			.map((a) => this.paths.toVault(a.path))
 			.filter((p): p is string => p !== null);
+		if (result.spec.name === "transcribe") {
+			paths.sort((a, b) => Number(isIndexOutput("transcribe", a)) - Number(isIndexOutput("transcribe", b)));
+		}
 		for (const path of paths.slice(0, 200)) {
 			const file = await this.paths.waitForFile(path, notes.length ? 1500 : 5000);
 			if (file) notes.push(file);
 		}
 		if ((options.stamp ?? true) && this.settings.stampProperties) {
 			for (const note of notes.slice(0, 20)) await this.stamp(note, result, options.source ?? null);
+		}
+		if (["transcribe", "audio.index", "audio.taqrir", "audio.find"].includes(result.spec.name)) {
+			await reportAudioWarnings(this, result, notes);
 		}
 		if ((options.open ?? this.settings.openResults) && notes[0]) {
 			await this.app.workspace.getLeaf("tab").openFile(notes[0]);
@@ -343,7 +363,7 @@ export class Versobs {
 	}
 
 	private async stamp(note: TFile, result: RunResult, source: TAbstractFile | null): Promise<void> {
-		const model = this.bridge.currentModel();
+		const model = this.bridge.currentModel(result.spec.name, result.job.params, isIndexOutput(result.spec.name, note.path));
 		const cost = result.outcome.cost;
 		try {
 			await this.app.fileManager.processFrontMatter(note, (fm: Record<string, unknown>) => {

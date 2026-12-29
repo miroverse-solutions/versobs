@@ -236,7 +236,7 @@ export class JobsView extends ItemView {
 			card.createDiv({ cls: "versobs-job-label", text: t("jobs.interrupted") });
 		}
 		const cost = addCost(job.priorCost, job.cost);
-		if (cost && (cost.usd || cost.irt || cost.input_tokens)) {
+		if (cost && (cost.usd || cost.irt || cost.input_tokens || cost.harnesses?.length)) {
 			card.createDiv({ cls: "versobs-job-cost", text: costText(job) });
 		}
 		this.renderOutputs(card, job);
@@ -372,6 +372,7 @@ export function costText(job: Job): string {
 	const parts = [t("jobs.tokens", { input: cost.input_tokens, output: cost.output_tokens })];
 	if (cost.usd) parts.push(`$${cost.usd.toFixed(4)}`);
 	if (cost.irt) parts.push(t("jobs.irt", { amount: Math.round(cost.irt) }));
+	if (cost.harnesses?.length) parts.push(t("jobs.cliCost", { names: cost.harnesses.join(", ") }));
 	return parts.join(" · ");
 }
 

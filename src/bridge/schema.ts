@@ -159,3 +159,12 @@ export function joinOutput({ folder, name, ext }: OutputParts): string {
 	if (!folder) return file;
 	return /[\\/]$/.test(folder) ? folder + file : `${folder}/${file}`;
 }
+
+/** Keep the original number precision. The Python bridge treats an empty dict as absent. */
+export function parseExtraBody(raw: string): string | undefined {
+	const text = raw.trim();
+	if (!text) return undefined;
+	const parsed: unknown = JSON.parse(text);
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected a JSON object");
+	return text;
+}

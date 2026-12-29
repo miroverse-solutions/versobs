@@ -5,6 +5,7 @@ import type { ToolSpec } from "../bridge/protocol";
 import { acceptsExtension, primaryInput } from "../bridge/schema";
 import type { ModuleContext, VersobsModule } from "../core/module";
 import { applyDirection, pick, t } from "../i18n";
+import { audioIndex } from "./audio-index";
 import { notifyOutputs } from "./_shared";
 
 class ToolPicker extends FuzzySuggestModal<ToolSpec> {
@@ -44,7 +45,9 @@ function prefill(tool: ToolSpec, source: TAbstractFile | null): Record<string, u
 }
 
 async function runGeneric(ctx: ModuleContext, tool: ToolSpec, source: TAbstractFile | null): Promise<void> {
-	const result = await ctx.core.runTool({ tool: tool.name, values: prefill(tool, source) });
+	const values = prefill(tool, source);
+	if (tool.name === "audio.index") return audioIndex(ctx, (values.inputs as string[] | undefined) ?? []);
+	const result = await ctx.core.runTool({ tool: tool.name, values });
 	notifyOutputs(ctx.core, result);
 	await ctx.core.finish(result, { source });
 }

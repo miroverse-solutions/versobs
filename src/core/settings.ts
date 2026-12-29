@@ -37,6 +37,12 @@ export interface VersobsSettings {
 	vaultLlm: boolean;
 	llmProvider: string;
 	llmModel: string;
+	textHarness: string;
+	textHarnessModel: string;
+	audioHarness: string;
+	audioHarnessModel: string;
+	imageHarness: string;
+	imageHarnessModel: string;
 	llmEndpoint: string;
 	llmProxy: string;
 	/** Name of a secret in Obsidian's SecretStorage holding the API key (not the key itself). */
@@ -70,6 +76,12 @@ export const DEFAULT_SETTINGS: VersobsSettings = {
 	vaultLlm: false,
 	llmProvider: "",
 	llmModel: "",
+	textHarness: "",
+	textHarnessModel: "",
+	audioHarness: "",
+	audioHarnessModel: "",
+	imageHarness: "",
+	imageHarnessModel: "",
 	llmEndpoint: "",
 	llmProxy: "",
 	llmApiKeySecret: "",

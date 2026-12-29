@@ -37,13 +37,13 @@ function outcome(status: RunOutcome["status"], message = ""): RunOutcome {
 
 /** A bridge whose runs finish when the test says so. */
 function fakeBridge() {
-	const runs: { tool: string; params: Record<string, unknown>; finish: (o: RunOutcome) => void; cancelled: boolean }[] = [];
+	const runs: { extraBody?: string; tool: string; params: Record<string, unknown>; finish: (o: RunOutcome) => void; cancelled: boolean }[] = [];
 	const bridge = {
 		debug: false,
-		run(tool: string, params: Record<string, unknown>): RunHandle {
+		run(tool: string, params: Record<string, unknown>, _event: unknown, extraBody?: string): RunHandle {
 			let finish!: (o: RunOutcome) => void;
 			const done = new Promise<RunOutcome>((r) => (finish = r));
-			const run = { tool, params, finish, cancelled: false };
+			const run = { tool, params, extraBody, finish, cancelled: false };
 			runs.push(run);
 			return {
 				done,
@@ -74,6 +74,39 @@ it("runs Windows updates outside the configured bridge work folder", () => {
 });
 
 describe("JobManager retry", () => {
+	it("keeps extra_body isolated across parallel jobs and requires re-entry after restore", async () => {
+		const { bridge, runs } = fakeBridge();
+		const jobs = new JobManager(bridge, () => 2, async () => null);
+		const spec = { tool: "transcribe", title: "T", params: { inputs: ["/a.mp3"] } };
+		const extraBody = '{"field":"only-for-this-job"}';
+		const { job } = jobs.submit({ ...spec, extraBody });
+		jobs.submit(spec);
+		expect(runs.map((r) => r.extraBody)).toEqual([extraBody, undefined]);
+		runs[0]!.finish(outcome("error"));
+		await tick();
+		expect(jobs.retry(job)).toBe(true);
+		expect(runs[2]?.extraBody).toBe(extraBody);
+		const saved = JSON.stringify({ jobs: [serializeJob(job, undefined)] });
+		expect(saved).not.toContain("only-for-this-job");
+		const restored = new JobManager(bridge, () => 1, async () => null);
+		restored.restore(parseJobs(saved));
+		const interrupted = restored.jobs[0]!;
+		expect(restored.needsExtraBody(interrupted)).toBe(true);
+		expect(restored.retry(interrupted)).toBe(false);
+		expect(restored.retry(interrupted, "{}")).toBe(true);
+		expect(runs[3]?.extraBody).toBe("{}");
+	});
+
+	it("supports per-run JSON with and without vault overrides", () => {
+		const settings = { ...DEFAULT_SETTINGS, llmModel: "vault-model" };
+		const bridge = new BridgeService({} as ConstructorParameters<typeof BridgeService>[0], () => settings);
+		expect(bridge.llmOverrides()).toBeUndefined();
+		expect(bridge.llmOverrides("{}")).toEqual({ extra_body: "{}" });
+		settings.vaultLlm = true;
+		expect(bridge.llmOverrides("{}")).toMatchObject({ model: "vault-model", extra_body: "{}" });
+		expect(bridge.llmOverrides()?.extra_body).toBeUndefined();
+	});
+
 	it("keeps the caller waiting through a failure and resumes it on a successful retry", async () => {
 		const { bridge, runs } = fakeBridge();
 		const jobs = new JobManager(bridge, () => 2, async () => null);
@@ -206,6 +239,7 @@ describe("launcher groups", () => {
 		make("b", "Summarize the current file", "file", false),
 		make("c", "Summarize several files…", "general"),
 		make("d", "Run a Versline tool…", "tools"),
+		make("e", "Audio index", "general", false),
 	];
 
 	it("lists file tasks only when they apply, then general tasks, then the tool picker", () => {

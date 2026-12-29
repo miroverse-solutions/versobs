@@ -7,10 +7,12 @@ import {
 	PluginSettingTab,
 	type Setting,
 	type SettingDefinitionItem,
+	type SettingDefinition,
 } from "obsidian";
 import { getLanguage } from "obsidian";
 import { applyDirection, formatNumber, type LanguageSetting, LANGUAGES, resolveLanguage, setLanguage, t } from "../i18n";
 import type VersobsPlugin from "../main";
+import { ROUTES, supportsRoutes } from "./routing";
 import { getPath, setPath } from "./settings";
 
 const VERSLINE_PREFIX = "versline:";
@@ -37,7 +39,7 @@ export class VersobsSettingTab extends PluginSettingTab {
 	private pendingVersline: Record<string, string | null> = {};
 	private loadingConfig = false;
 	private flushVersline = debounce(() => void this.writeVersline(), 900, true);
-	private refreshBridge = debounce(() => void this.plugin.core.bridge.refresh(), 900, true);
+	private refreshBridge = debounce(() => void this.plugin.core.bridge.refresh().then(() => this.update()), 900, true);
 
 	constructor(private plugin: VersobsPlugin) {
 		super(plugin.app, plugin);
@@ -51,7 +53,7 @@ export class VersobsSettingTab extends PluginSettingTab {
 	override getControlValue(key: string): unknown {
 		if (key.startsWith(VERSLINE_PREFIX)) {
 			const name = key.slice(VERSLINE_PREFIX.length);
-			const value = this.pendingVersline[name] ?? this.core.bridge.config?.values[name] ?? "";
+			const value = name in this.pendingVersline ? this.pendingVersline[name] ?? "" : this.core.bridge.config?.values[name] ?? "";
 			return VERSLINE_BOOLEANS.has(name) ? value === "true" : value;
 		}
 		if (key.startsWith("modules.")) {
@@ -123,6 +125,29 @@ export class VersobsSettingTab extends PluginSettingTab {
 		const fallbackOwn = () => this.getControlValue(VERSLINE_PREFIX + KEY.fallbackOwn) === true;
 		const fallbackOtherProvider = () => !!versline(KEY.fallbackProvider) && versline(KEY.fallbackProvider) !== versline(KEY.provider);
 
+		const routingControls = (vault: boolean): SettingDefinition[] => {
+			const config = bridge.config;
+			if (!config || !supportsRoutes(config)) return [];
+			const routes = Object.fromEntries((config.harnesses ?? []).map((h) => [h, h]));
+			const controls: SettingDefinition[] = [];
+			for (const { kind, key, vault: field } of ROUTES) {
+				if (!config.writable.includes(key)) continue;
+				const visible = () => ready() && (!vault || s.vaultLlm);
+				const inherit = vault ? t("settings.sameAsVersline") : kind === "text" ? t("routes.default") : t("routes.inherit");
+				controls.push({
+					name: t(`routes.${kind}`), visible,
+					desc: kind === "audio" ? t("routes.audioHelp") : undefined,
+					control: { type: "dropdown", key: vault ? field : VERSLINE_PREFIX + key, options: { "": inherit, ...routes } },
+				});
+				if (config.writable.includes(key + "_MODEL")) controls.push({
+					name: t(`routes.${kind}Model`), visible,
+					desc: t(vault ? "routes.vaultHelp" : "routes.modelHelp"),
+					control: { type: "text", key: vault ? field + "Model" : VERSLINE_PREFIX + key + "_MODEL" },
+				});
+			}
+			return controls;
+		};
+
 		const items: SettingDefinitionItem[] = [
 			{
 				type: "group",
@@ -141,12 +166,13 @@ export class VersobsSettingTab extends PluginSettingTab {
 						name: t("settings.ai.where"),
 						desc: t("settings.ai.whereDesc", { path: bridge.config?.path ?? "config.env" }),
 					},
+					...routingControls(false),
 					{
 						name: t("settings.provider"),
 						control: { type: "dropdown", key: VERSLINE_PREFIX + KEY.provider, options: providerOptions },
 					},
 					{
-						name: t("settings.model"),
+						name: t("routes.apiModel"),
 						desc: t("settings.modelDesc"),
 						control: {
 							type: "text",
@@ -247,13 +273,14 @@ export class VersobsSettingTab extends PluginSettingTab {
 						desc: t("settings.vaultLlmDesc"),
 						control: { type: "toggle", key: "vaultLlm" },
 					},
+					...routingControls(true),
 					{
 						name: t("settings.provider"),
 						visible: () => s.vaultLlm,
 						control: { type: "dropdown", key: "llmProvider", options: { "": t("settings.sameAsVersline"), ...providerOptions } },
 					},
 					{
-						name: t("settings.model"),
+						name: t("routes.apiModel"),
 						visible: () => s.vaultLlm,
 						control: { type: "text", key: "llmModel", placeholder: modelPlaceholder(s.llmProvider) },
 					},

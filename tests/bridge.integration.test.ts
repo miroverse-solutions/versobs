@@ -29,6 +29,30 @@ describe.skipIf(!executable)("versline bridge (real process)", () => {
 		expect(summarize?.params.properties?.inputs?.["x-widget"]).toBe("files");
 	});
 
+	it("handles the current and legacy audio schemas and CLI routes", async () => {
+		const { tools } = await fetchManifest(options);
+		const transcribe = tools.find((tool) => tool.name === "transcribe")!;
+		const index = tools.find((tool) => tool.name === "audio.index");
+		if (index) {
+			expect(index.params.properties?.format?.enum).toEqual(["md", "txt"]);
+			expect(index.params.properties?.inputs?.["x-accept"]).toContain(".srt");
+			expect(transcribe.params.properties?.audio_index?.type).toBe("boolean");
+			expect(transcribe.params.properties?.index_prompt_file?.["x-widget"]).toBe("file");
+		}
+		if (transcribe.params.properties?.languages) {
+			expect(transcribe.params.properties.model?.type).toBe("string");
+			expect(transcribe.params.properties.timestamp_model?.type).toBe("string");
+		}
+		const config = await call(options, "config.get");
+		if (Array.isArray(config.harnesses) && config.harnesses.includes("codex")) {
+			const isolated = { ...options, env: { VERSLINE_CONFIG_DIR: join(scratch, "routes") } };
+			const values = { VERSLINE_LLM_HARNESS: "codex", VERSLINE_LLM_AUDIO_HARNESS: "api", VERSLINE_LLM_HARNESS_MODEL: "text-test" };
+			expect((await call(isolated, "config.set", { values })).values).toMatchObject(values);
+			const info = await call(isolated, "system.info");
+			expect(info).toMatchObject({ harness: "codex", audio_harness: "api", model: "codex/text-test" });
+		}
+	});
+
 	it("writes and reads settings through config.set/get", async () => {
 		const data = await call(options, "config.set", { values: { VERSLINE_LLM_PROVIDER: "OpenAI", VERSLINE_LLM_API_KEY: "sk-test-123456" } });
 		const values = data.values as Record<string, string>;

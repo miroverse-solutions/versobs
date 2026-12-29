@@ -2,6 +2,7 @@
 // No Obsidian imports (unit tests provide `window` for the timers).
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import {
+	addCost,
 	type Artifact,
 	type BridgeEvent,
 	type CostInfo,
@@ -154,7 +155,7 @@ export function runTool(
 					}
 					break;
 				case "cost":
-					outcome.cost = mergeCost(outcome.cost, event);
+					outcome.cost = addCost(outcome.cost, event);
 					break;
 				case "result":
 					outcome.status = "success";
@@ -221,19 +222,6 @@ export function runTool(
 				if (!finished) target.kill();
 			}, CANCEL_GRACE_MS);
 		},
-	};
-}
-
-function mergeCost(previous: CostInfo | null, next: CostInfo): CostInfo {
-	if (!previous) return { ...next };
-	const add = (a: number | null, b: number | null) => (a === null && b === null ? null : (a ?? 0) + (b ?? 0));
-	return {
-		input_tokens: previous.input_tokens + next.input_tokens,
-		output_tokens: previous.output_tokens + next.output_tokens,
-		cached_tokens: previous.cached_tokens + next.cached_tokens,
-		usd: add(previous.usd, next.usd),
-		irt: add(previous.irt, next.irt),
-		error: next.error ?? previous.error,
 	};
 }
 

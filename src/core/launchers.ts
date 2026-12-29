@@ -54,7 +54,7 @@ export function groupLaunchers(list: Launcher[], query: string): LauncherGroups 
 	const found = filterLaunchers(list, query);
 	return {
 		forFile: found.filter((l) => l.scope === "file" && l.available()),
-		general: found.filter((l) => l.scope === "general"),
+		general: found.filter((l) => l.scope === "general" && l.available()),
 		tools: found.filter((l) => l.scope === "tools"),
 	};
 }

@@ -68,6 +68,13 @@ export interface Manifest {
 }
 
 export interface LlmOverrides {
+	/** Send validated JSON as text so even "{}" overrides a nonempty default. */
+	extra_body?: string;
+	harness?: string;
+	audio_harness?: string;
+	image_harness?: string;
+	audio_harness_model?: string;
+	image_harness_model?: string;
 	provider?: string;
 	model?: string;
 	api_key?: string;
@@ -88,12 +95,30 @@ export interface Artifact {
 }
 
 export interface CostInfo {
+	harnesses?: string[];
+	harness_cost?: null;
 	input_tokens: number;
 	output_tokens: number;
 	cached_tokens: number;
 	usd: number | null;
 	irt: number | null;
 	error: string | null;
+}
+
+export function addCost(a: CostInfo | null, b: CostInfo | null): CostInfo | null {
+	if (!a) return b ? { ...b } : null;
+	if (!b) return { ...a };
+	const add = (x: number | null, y: number | null) => (x === null && y === null ? null : (x ?? 0) + (y ?? 0));
+	const harnesses = [...new Set([...(a.harnesses ?? []), ...(b.harnesses ?? [])])];
+	return {
+		...(harnesses.length ? { harnesses, harness_cost: null } : {}),
+		input_tokens: a.input_tokens + b.input_tokens,
+		output_tokens: a.output_tokens + b.output_tokens,
+		cached_tokens: a.cached_tokens + b.cached_tokens,
+		usd: add(a.usd, b.usd),
+		irt: add(a.irt, b.irt),
+		error: b.error ?? a.error,
+	};
 }
 
 export type PromptKind = "phone" | "code" | "password" | "api_id" | "api_hash" | "confirm" | null;
@@ -152,7 +177,9 @@ export function parseEvent(line: string): BridgeEvent | null {
 	const text = line.trim();
 	if (!text.startsWith("{")) return null;
 	try {
-		const value = JSON.parse(text) as { type?: unknown };
+		const value = JSON.parse(text) as { type?: unknown; message?: unknown };
+		// Versline echoes the full request body when it creates a client. Keep this out of job logs.
+		if (value.type === "log" && typeof value.message === "string" && /Extra request body enabled:/i.test(value.message)) return null;
 		return typeof value.type === "string" ? (value as BridgeEvent) : null;
 	} catch {
 		return null;

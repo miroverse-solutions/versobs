@@ -10,6 +10,7 @@ import {
 	SUPPORTED_PROTOCOL,
 	type ToolSpec,
 } from "../bridge/protocol";
+import { resolveRouting, supportsRoutes } from "./routing";
 import type { VersobsSettings } from "./settings";
 
 export type BridgeState = "unknown" | "checking" | "ready" | "missing" | "outdated" | "error";
@@ -19,6 +20,7 @@ export interface VerslineConfig {
 	values: Record<string, string>;
 	secrets_set: string[];
 	providers: string[];
+	harnesses?: string[];
 	default_models: Record<string, string>;
 	writable: string[];
 }
@@ -51,6 +53,7 @@ export class BridgeService extends Events {
 	}
 
 	private async doRefresh(): Promise<void> {
+		this.config = null;
 		this.setState("checking");
 		this.executable = locateVersline(this.settings().verslinePath);
 		if (!this.executable) {
@@ -66,8 +69,8 @@ export class BridgeService extends Events {
 				return;
 			}
 			this.manifest = manifest;
+			await this.loadConfig();
 			this.setState("ready");
-			void this.loadConfig();
 		} catch (err) {
 			this.manifest = null;
 			const code = err instanceof BridgeError ? err.code : "spawn";
@@ -117,19 +120,24 @@ export class BridgeService extends Events {
 		return options;
 	}
 
-	llmOverrides(): LlmOverrides | undefined {
+	llmOverrides(extraBody?: string): LlmOverrides | undefined {
 		const s = this.settings();
-		if (!s.vaultLlm) return undefined;
+		if (!s.vaultLlm) return extraBody ? { extra_body: extraBody } : undefined;
 		return {
 			provider: s.llmProvider || undefined,
-			model: s.llmModel || undefined,
+			model: supportsRoutes(this.config) ? undefined : s.llmModel || undefined,
+			extra_body: extraBody,
 			api_endpoint: s.llmEndpoint || undefined,
 			proxy: s.llmProxy || undefined,
 		};
 	}
 
-	run(tool: string, params: Record<string, unknown>, onEvent: (event: BridgeEvent) => void): RunHandle {
-		return runTool(this.options(tool), tool, params, onEvent, this.llmOverrides());
+	run(tool: string, params: Record<string, unknown>, onEvent: (event: BridgeEvent) => void, extraBody?: string): RunHandle {
+		const options = this.options(tool);
+		// The bridge's llm.model targets audio during transcribe, text otherwise. Use the
+		// distinct per-process model keys so a CLI never receives the vault's API model.
+		options.env = { ...options.env, ...resolveRouting(this.config, this.settings()).env };
+		return runTool(options, tool, params, onEvent, this.llmOverrides(tool === "transcribe" ? extraBody : undefined));
 	}
 
 	/** Run a tool without UI and return its result data. */
@@ -154,10 +162,10 @@ export class BridgeService extends Events {
 		return this.config;
 	}
 
-	/** Model the next job will most likely use (for note properties). */
-	currentModel(): string | undefined {
-		const s = this.settings();
-		if (s.vaultLlm && s.llmModel) return s.llmModel;
-		return this.config?.values.VERSLINE_LLM_MODEL || undefined;
+	currentModel(tool: string, params: Record<string, unknown>, index: boolean): string | undefined {
+		const audio = tool === "transcribe" && !index;
+		const explicit = tool === "transcribe" && index ? params.index_model : params.model;
+		return resolveRouting(this.config, this.settings()).label(audio ? "audio" : "text",
+			typeof explicit === "string" ? explicit : undefined);
 	}
 }

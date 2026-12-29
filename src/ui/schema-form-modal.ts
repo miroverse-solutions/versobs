@@ -2,15 +2,29 @@
 // This is what lets any new Versline tool be used from Obsidian without plugin changes.
 import { type App, Modal, Notice, setIcon, Setting, type TextComponent } from "obsidian";
 import type { ParamSchema, ToolSpec } from "../bridge/protocol";
-import { asText, coerce, type Field, fieldsOf, joinOutput, missingRequired, splitOutput } from "../bridge/schema";
-import { applyDirection, joinList, pick, t } from "../i18n";
+import { asText, coerce, type Field, fieldsOf, joinOutput, missingRequired, parseExtraBody, splitOutput } from "../bridge/schema";
+import { applyDirection, joinList, type MessageKey, pick, t } from "../i18n";
 import { VaultPaths } from "../core/paths";
 import { PathSuggest } from "./file-suggest";
 import { FolderPickerModal } from "./folder-picker";
 import { pickPaths } from "./native-picker";
 import { renderPath } from "./path-view";
 
+const TRANSCRIBE_HELP: Record<string, MessageKey> = {
+	model: "transcribe.modelHelp",
+	timestamp_model: "transcribe.timingHelp",
+	languages: "transcribe.languagesHelp",
+	audio_index: "transcribe.indexHelp",
+};
+
+export interface FormSubmission {
+	values: Record<string, unknown>;
+	extraBody?: string;
+}
+
 export interface FormOptions {
+	/** A restored job needs only its transient JSON, never a second copy of the parameters. */
+	retryExtraBody?: boolean;
 	spec: ToolSpec;
 	values: Record<string, unknown>;
 	/** Fields filled by the caller and not shown. */
@@ -29,6 +43,7 @@ export const OUTPUT_FOLDER_KEY = "__outputFolder";
 export class SchemaFormModal extends Modal {
 	private values: Record<string, unknown>;
 	private submitted = false;
+	private bodyInput?: HTMLTextAreaElement;
 	/** Batch output folder: null = default placement from settings. */
 	private folder: string | null = null;
 	/** Commit text typed into list inputs but not yet added with Enter. */
@@ -37,7 +52,7 @@ export class SchemaFormModal extends Modal {
 	constructor(
 		app: App,
 		private options: FormOptions,
-		private resolve: (values: Record<string, unknown> | null) => void,
+		private resolve: (submission: FormSubmission | null) => void,
 	) {
 		super(app);
 		this.values = structuredClone(options.values);
@@ -55,14 +70,16 @@ export class SchemaFormModal extends Modal {
 		if (options.outputFolder) this.renderBatchFolder(contentEl);
 
 		const hidden = new Set(options.hidden ?? []);
-		const fields = fieldsOf(options.spec).filter((f) => !hidden.has(f.key));
+		const fields = options.retryExtraBody ? [] : fieldsOf(options.spec).filter((f) => !hidden.has(f.key));
 		const main = fields.filter((f) => !f.advanced);
 		const advanced = fields.filter((f) => f.advanced);
 
 		for (const field of main) this.renderField(contentEl, field);
-		if (advanced.length) {
+		if (options.retryExtraBody) this.renderExtraBody(contentEl);
+		else if (advanced.length || options.spec.name === "transcribe") {
 			const details = contentEl.createEl("details", { cls: "versobs-advanced" });
 			details.createEl("summary", { text: t("form.advanced") });
+			if (options.spec.name === "transcribe") this.renderExtraBody(details);
 			for (const field of advanced) this.renderField(details, field);
 		}
 
@@ -76,22 +93,54 @@ export class SchemaFormModal extends Modal {
 			.addButton((b) => b.setButtonText(t("common.cancel")).onClick(() => this.close()));
 	}
 
+	private renderExtraBody(container: HTMLElement): void {
+		new Setting(container)
+			.setClass("versobs-textarea-setting")
+			.setName(t("transcribe.body"))
+			.setDesc(this.options.retryExtraBody ? "" : t("transcribe.bodyHelp"))
+			.addTextArea((area) => {
+				this.bodyInput = area.inputEl;
+				area.inputEl.dir = "ltr";
+				area.inputEl.spellcheck = false;
+				area.inputEl.rows = 4;
+				area.setPlaceholder('{"reasoning": {"max_tokens": 1500}}');
+			});
+	}
+
 	private submit(): void {
 		for (const flush of this.pending) flush();
 		const values = coerce(this.options.spec, this.values);
-		const missing = missingRequired(this.options.spec, values);
+		const missing = this.options.retryExtraBody ? [] : missingRequired(this.options.spec, values);
 		if (missing.length) {
 			const labels = missing.map((key) => pick(this.options.spec.params.properties?.[key]?.["x-label"], key));
 			new Notice(t("form.missing", { fields: joinList(labels) }));
 			return;
 		}
 		if (this.folder !== null) values[OUTPUT_FOLDER_KEY] = this.folder;
+		let extraBody: string | undefined;
+		if (this.bodyInput) {
+			try {
+				extraBody = parseExtraBody(this.bodyInput.value);
+				if (this.options.retryExtraBody && !extraBody) {
+					new Notice(t("transcribe.bodyRequired"));
+					this.bodyInput.focus();
+					return;
+				}
+			} catch {
+				new Notice(t("transcribe.bodyInvalid"));
+				const details = this.bodyInput.closest("details");
+				if (details) details.open = true;
+				this.bodyInput.focus();
+				return;
+			}
+		}
 		this.submitted = true;
-		this.resolve(values);
+		this.resolve({ values, extraBody });
 		this.close();
 	}
 
 	override onClose(): void {
+		if (this.bodyInput) this.bodyInput.value = "";
 		this.contentEl.empty();
 		this.pending = [];
 		if (!this.submitted) this.resolve(null);
@@ -100,7 +149,8 @@ export class SchemaFormModal extends Modal {
 	private renderField(container: HTMLElement, field: Field): void {
 		const prop = field.schema;
 		const setting = new Setting(container).setName(pick(prop["x-label"], field.key) + (field.required ? " *" : ""));
-		const help = pick(prop["x-help"]);
+		const hint = this.options.spec.name === "transcribe" ? TRANSCRIBE_HELP[field.key] : undefined;
+		const help = pick(prop["x-help"]) || (hint ? t(hint) : "");
 		if (help) setting.setDesc(help);
 		const widget = prop["x-widget"];
 		const current = this.values[field.key];
@@ -362,6 +412,6 @@ function choiceLabel(prop: ParamSchema, value: string, parent?: ParamSchema): st
 	return labels?.[value] ? pick(labels[value], value) : value;
 }
 
-export function openForm(app: App, options: FormOptions): Promise<Record<string, unknown> | null> {
+export function openForm(app: App, options: FormOptions): Promise<FormSubmission | null> {
 	return new Promise((resolve) => new SchemaFormModal(app, options, resolve).open());
 }
