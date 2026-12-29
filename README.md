@@ -111,4 +111,6 @@ To try it, symlink this folder into a test vault: `ln -s "$PWD" <vault>/.obsidia
 
 **Release:** releases and CI are manual; pushing to `main` triggers nothing. `make bump V=0.2.0` updates `package.json`, `manifest.json` and `versions.json` and commits. Push, then run `make release` (or `make release-draft`). The Manual Release workflow builds the plugin, tags it with the manifest version and publishes `main.js`, `manifest.json` and `styles.css`, which `versline obsidian install` downloads.
 
+CI and release checks run on Linux, Windows and macOS. If macOS runners are unavailable, use `make release SKIP_MACOS=1` or `make release-draft SKIP_MACOS=1`. For standalone CI, select `skip_macos` in the Actions tab. Both workflows require a repository secret named `VERSLIB_READ_TOKEN` with read access to `miroverse-solutions/verslib`; update the pinned Verslib commit in `.github/workflows/ci.yml` when updating the dependency.
+
 License: MIT · [Miroverse Solutions](https://github.com/miroverse-solutions)

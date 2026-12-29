@@ -1249,13 +1249,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 /* ../verslib/packages/verslib-reader-ui/src/style.css */
 .verslib-view {
-  --verslib-bg: #1c1e24;
-  --verslib-surface: #252831;
-  --verslib-fg: #e7e8ea;
-  --verslib-muted: #b8bec5;
-  --verslib-border: #3a3e49;
-  --verslib-accent: #a5c4b5;
-  --verslib-error: #ffaaa5;
+  --verslib-bg: var(--background-primary, #1c1c1c);
+  --verslib-surface: var(--interactive-normal, #2e2e2e);
+  --verslib-fg: var(--text-normal, #dadada);
+  --verslib-muted: var(--text-muted, #b3b3b3);
+  --verslib-border: var(--background-modifier-border, #3f3f3f);
+  --verslib-accent: var(--color-accent, #8a5cf5);
+  --verslib-error: var(--text-error, #fb464c);
   color: var(--verslib-fg);
   background: var(--verslib-bg);
   font-family:
@@ -1264,17 +1264,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     sans-serif;
   font-size: 1rem;
   line-height: 1.6;
-  padding: 1rem;
+  padding: .75rem 1rem;
   text-align: start;
 }
 .verslib-view[data-theme=light] {
-  --verslib-bg: #f8f8f6;
-  --verslib-surface: #ffffff;
-  --verslib-fg: #20242a;
-  --verslib-muted: #596168;
-  --verslib-border: #b8bdc2;
-  --verslib-accent: #36665a;
-  --verslib-error: #9d3028;
+  --verslib-bg: var(--background-primary, #ffffff);
+  --verslib-surface: var(--interactive-normal, #f6f6f6);
+  --verslib-fg: var(--text-normal, #222222);
+  --verslib-muted: var(--text-muted, #5c5c5c);
+  --verslib-border: var(--background-modifier-border, #dadada);
+  --verslib-accent: var(--color-accent, #8a5cf5);
+  --verslib-error: var(--text-error, #e93147);
 }
 .verslib-view * {
   box-sizing: border-box;
@@ -1292,6 +1292,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   cursor: pointer;
 }
 .verslib-view button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--verslib-accent) 10%, var(--verslib-surface));
   border-color: var(--verslib-accent);
 }
 .verslib-view button:disabled {
@@ -1319,6 +1320,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   inline-size: 100%;
   text-align: start;
 }
+.verslib-catalog li button,
+.verslib-toc li button {
+  border-color: transparent;
+  background: transparent;
+}
+.verslib-catalog li button:hover:not(:disabled),
+.verslib-toc li button:hover:not(:disabled) {
+  border-color: transparent;
+}
 .verslib-catalog li small {
   color: var(--verslib-muted);
 }
@@ -1341,12 +1351,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   user-select: text;
 }
 .verslib-page-content ::selection {
-  color: #1c1e24;
-  background: #a5c4b5;
+  background: color-mix(in srgb, var(--verslib-accent) 35%, transparent);
+}
+.verslib-page-content .verslib-segment {
+  display: block;
+}
+.verslib-page-content .verslib-segment + .verslib-segment {
+  margin-block-start: .75em;
 }
 .verslib-page-content mark.verslib-highlight {
-  color: #1c1e24;
-  background: #e9c46a;
+  color: var(--verslib-fg);
+  background: color-mix(in srgb, var(--verslib-accent) 30%, transparent);
   border-radius: .15rem;
 }
 .verslib-search form {

@@ -11,29 +11,42 @@ on:
         required: false
         type: boolean
         default: false
+      skip_macos:
+        description: 'Skip macOS tests for this release'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+    with:
+      skip_macos: ${{ inputs.skip_macos }}
+      upload_release_artifact: true
+    secrets:
+      VERSLIB_READ_TOKEN: ${{ secrets.VERSLIB_READ_TOKEN }}
+    permissions:
+      contents: read
+
   release:
+    needs: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: versobs-release
       - name: Determine version
         run: echo "RELEASE_VERSION=$(node -p "require('./manifest.json').version")" >> "$GITHUB_ENV"
       - name: Remove existing release and tag if exists
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release delete "$RELEASE_VERSION" --cleanup-tag --yes || true
+        run: gh release delete "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:

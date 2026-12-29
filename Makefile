@@ -7,6 +7,7 @@ export VERSLINE_BIN ?= $(DEV_VERSLINE)
 endif
 
 VERSION := $(shell node -p "require('./manifest.json').version")
+SKIP_MACOS ?= 0
 
 help:
 	@echo "make install        npm ci"
@@ -18,6 +19,7 @@ help:
 	@echo "make bump V=x.y.z   bump version in package.json/manifest.json/versions.json and commit"
 	@echo "make release        publish $(VERSION) via GitHub Actions"
 	@echo "make release-draft  same, but as a draft release"
+	@echo "SKIP_MACOS=1        skip macOS CI tests for either release target"
 
 install:
 	npm ci
@@ -46,11 +48,13 @@ bump:
 
 # The workflow lints/tests/builds, then creates the GitHub release (tag = manifest.json version).
 # Requires: gh CLI logged in, changes committed AND pushed, version bumped (make bump).
+RELEASE_FLAGS = $(if $(filter 1,$(SKIP_MACOS)),-f skip_macos=true)
+
 release: lint test
 	@test -z "$$(git status --porcelain)" || { echo "Working tree not clean: commit first"; exit 1; }
 	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse @{u})" || { echo "Unpushed commits: git push first"; exit 1; }
-	gh workflow run manual-release.yml -f publish=true
+	gh workflow run manual-release.yml -f publish=true $(RELEASE_FLAGS)
 	@echo "Started release $(VERSION). Watch with: gh run watch"
 
 release-draft: lint test
-	gh workflow run manual-release.yml -f publish=false
+	gh workflow run manual-release.yml -f publish=false $(RELEASE_FLAGS)

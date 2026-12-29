@@ -13,6 +13,7 @@ import { applyDirection, formatNumber, t } from "../i18n";
 import { NotesReviewModal, type ReviewChoice } from "../ui/notes-review-modal";
 import { addMenuItem, notifyOutputs } from "./_shared";
 import { type ArchiveInfo, parseArchiveManifest } from "./telegram-archive";
+import { registerTelegramPublish } from "./telegram-publish";
 import { ignoreAll, type NotesDraft, type NotesPlan } from "./telegram-notes-plan";
 
 interface Chat {
@@ -367,7 +368,7 @@ export const telegramModule: VersobsModule = {
 	id: "telegram",
 	name: "module.telegram",
 	description: "module.telegram.desc",
-	tools: ["telegram.archive", "telegram.taqrir", "telegram.pack", "telegram.login", "telegram.requests", "telegram.notes"],
+	tools: ["telegram.publish_note", "telegram.archive", "telegram.taqrir", "telegram.pack", "telegram.login", "telegram.requests", "telegram.notes"],
 	defaults: { folder: "Telegram", requestsChat: "me", notesChat: "me", notesFolder: "", notesReview: true, notesReply: false },
 	settings: (ctx) => [
 		{ name: t("telegram.account"), render: (setting) => renderAccount(ctx, setting) },
@@ -394,6 +395,7 @@ export const telegramModule: VersobsModule = {
 		{ name: t("telegram.notesReply"), desc: t("telegram.notesReplyDesc"), control: { type: "toggle", key: ctx.key("notesReply"), defaultValue: false } },
 	],
 	load(ctx) {
+		registerTelegramPublish(ctx);
 		ctx.addCommand({ id: "archive", name: t("telegram.cmdArchive"), icon: "send", callback: () => void archive(ctx) }, "general");
 		ctx.addCommand({ id: "taqrir", name: t("telegram.cmdTaqrir"), icon: "messages-square", callback: () => void taqrir(ctx) }, "general");
 		ctx.addCommand({ id: "documents", name: t("telegram.cmdDocuments"), icon: "file-text", callback: () => void archiveDocuments(ctx) }, "general");

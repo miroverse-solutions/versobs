@@ -26,13 +26,13 @@ function deriveJavaDir(bridgePath: string): string | undefined {
 	// <repo>/target/debug/verslib -> <repo>/java (same layout as the verslib checkout).
 	const dir = dirname(bridgePath);
 	const base = dirname(dir);
-	if (/(^|\/)target\/(debug|release)$/.test(dir)) return join(base, "..", "java");
+	if (/(^|[\\/])target[\\/](debug|release)$/.test(dir)) return join(base, "..", "java");
 	return undefined;
 }
 
 export function resolveVerslibConfig(settings: VerslibSettingsLike, env: EnvLike = process.env): VerslibConfig {
 	const bridgePath = settings.verslibBridgePath?.trim() || env?.VERSLIB_BRIDGE_BIN?.trim() || "verslib";
 	const mountRoot = settings.verslibMountRoot?.trim() || env?.VERSLIB_MOUNT_ROOT?.trim() || "/mnt/win-c";
-	const javaDir = env?.VERSLIB_JAVA_DIR?.trim() || (bridgePath.includes("/") ? deriveJavaDir(resolve(bridgePath)) : undefined);
+	const javaDir = env?.VERSLIB_JAVA_DIR?.trim() || (/[\\/]/.test(bridgePath) ? deriveJavaDir(resolve(bridgePath)) : undefined);
 	return { bridgePath, mountRoot, javaDir };
 }

@@ -3,17 +3,75 @@ name: CI
 # Manual only: run from the Actions tab or `gh workflow run ci.yml`.
 on:
   workflow_dispatch:
+    inputs:
+      skip_macos:
+        description: 'Skip macOS tests for this run'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      skip_macos:
+        type: boolean
+        default: false
+      upload_release_artifact:
+        type: boolean
+        default: false
+    secrets:
+      VERSLIB_READ_TOKEN:
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    name: Checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        exclude: ${{ fromJSON(inputs.skip_macos && '[{"os":"macos-latest"}]' || '[]') }}
+    defaults:
+      run:
+        working-directory: versobs
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: versobs
+      - name: Checkout Verslib
+        uses: actions/checkout@v4
+        with:
+          repository: miroverse-solutions/verslib
+          ref: 4700eff35a8d2d6cba45ad8d008e0f579f21778b
+          token: ${{ secrets.VERSLIB_READ_TOKEN }}
+          path: verslib
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            versobs/package-lock.json
+            verslib/package-lock.json
+      - run: npm ci --workspace @verslib/client --workspace @verslib/node-transport --workspace @verslib/reader-ui --include-workspace-root
+        working-directory: verslib
+      - name: Build Verslib packages
+        working-directory: verslib
+        run: |
+          npm run build --workspace @verslib/client
+          npm run build --workspace @verslib/node-transport
+          npm run build --workspace @verslib/reader-ui
       - run: npm ci
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: inputs.upload_release_artifact && matrix.os == 'ubuntu-latest'
+        with:
+          name: versobs-release
+          path: |
+            versobs/main.js
+            versobs/manifest.json
+            versobs/styles.css
+          if-no-files-found: error
